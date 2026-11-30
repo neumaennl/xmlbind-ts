@@ -1,6 +1,7 @@
 {
   "extends": "./tsconfig.build.json",
   "include": ["src", "__tests__"],
+  "exclude": [],
   "compilerOptions": {
     "rootDir": ".",
     "composite": true,

@@ -1,7 +1,7 @@
 import { spawnSync, type SpawnSyncOptions } from "node:child_process";
 import { existsSync } from "node:fs";
 import { delimiter, dirname, join } from "node:path";
-import { installNode, runWith } from "../lib/node-setup.ts";
+import { installNode, runWith } from "./node-setup.ts";
 
 vi.mock("node:child_process", () => ({ spawnSync: vi.fn() }));
 vi.mock("node:fs", () => ({ existsSync: vi.fn() }));

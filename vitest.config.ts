@@ -76,7 +76,7 @@ export default defineConfig({
   oxc: false,
   test: {
     environment: "node",
-    include: ["**/__tests__/**/*.test.ts"],
+    include: ["**/*.test.ts"],
     exclude: excluded,
     globals: true,
     restoreMocks: true,

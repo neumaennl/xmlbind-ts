@@ -1,4 +1,4 @@
-import { latestOfMajor, parseVersion, satisfies } from "../lib/versions.ts";
+import { latestOfMajor, parseVersion, satisfies } from "./versions.ts";
 
 describe("versions", () => {
   describe("parseVersion", () => {

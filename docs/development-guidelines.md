@@ -4,7 +4,7 @@ title: Development guidelines
 description: Rules for everyone who changes the library or the generator - code size, code quality, formatting and ESLint, TypeScript, the Node version, TSDoc, tests, documentation and the knowledge bundle, what to check before committing, and commits.
 tags: [guidelines, conventions, code-quality, typescript, documentation, workflow]
 status: draft
-generated: { by: human:neumaennl, at: 2026-11-30T12:07:37Z }
+generated: { by: human:neumaennl, at: 2026-11-30T13:41:52Z }
 sources:
   - id: manifest
     resource: ../package.json
@@ -97,6 +97,7 @@ Every function, method and class has an up-to-date TSDoc comment: what it does, 
 - Test cases use `test()`, not `it()`. ESLint checks this with the rule `vitest/consistent-test-it`.[^eslint]
 - The title of a test describes the intended behavior and starts with "should", for example `test("should reject a partial version")`. ESLint checks this with the rule `vitest/valid-title`.[^eslint]
 - A unit test tests one module and calls that module directly. A test that reaches a module only through another module is an integration test (see [Kinds of tests](testing.md#kinds-of-tests)).
+- A unit test sits next to its module and has its name, with `.test.ts` instead of `.ts`, such as `scripts/lib/versions.test.ts` for `scripts/lib/versions.ts`. The `__tests__/` folders hold only test helpers, test resources, integration tests and `upstream-behavior.test.ts` (see [Where the tests are](testing.md#where-the-tests-are)).
 - A test file tests one feature. Tests for the same feature are not scattered over several test files.
 - Two tests do not test exactly the same thing.
 - Bigger XML or XSD snippets go into `__tests__/test-resources` and are reused where possible.

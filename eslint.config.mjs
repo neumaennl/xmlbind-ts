@@ -213,9 +213,10 @@ export default defineConfig([
       "max-lines-per-function": ["error", { max: 120 }],
     },
   },
-  // Tests and their helpers.
+  // Tests and their helpers: the unit tests next to their modules, and the
+  // other tests, helpers and resources in __tests__ folders.
   {
-    files: ["**/__tests__/**/*.ts"],
+    files: ["**/__tests__/**/*.ts", "**/*.test.ts"],
     extends: [vitest.configs.recommended],
     plugins: {
       tests: { rules: { "max-lines-per-test": maxLinesPerTest } },
@@ -248,7 +249,7 @@ export default defineConfig([
   // describe callbacks that hold the tests, so the local rule limits the single
   // tests instead. Helpers of the tests keep the limits of other code.
   {
-    files: ["**/__tests__/**/*.test.ts"],
+    files: ["**/*.test.ts"],
     rules: {
       "max-lines": ["error", { max: 1000 }],
       "max-lines-per-function": "off",

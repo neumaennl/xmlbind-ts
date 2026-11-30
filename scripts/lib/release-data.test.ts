@@ -1,5 +1,5 @@
-import { loadData, loadEdition, loadEditions, missingEdition } from "../lib/release-data.ts";
-import { base, RELEASES, SCHEDULE, stubFetch, stubNodeData, TYPES_NODE, URLS } from "./testHelpers.ts";
+import { loadData, loadEdition, loadEditions, missingEdition } from "./release-data.ts";
+import { base, RELEASES, SCHEDULE, stubFetch, stubNodeData, TYPES_NODE, URLS } from "../__tests__/testHelpers.ts";
 
 afterEach(() => {
   vi.unstubAllGlobals();

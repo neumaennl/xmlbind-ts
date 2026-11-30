@@ -1,8 +1,8 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { editionProblems, readProject, writeValues } from "../lib/project-files.ts";
-import { missingEdition } from "../lib/release-data.ts";
+import { editionProblems, readProject, writeValues } from "./project-files.ts";
+import { missingEdition } from "./release-data.ts";
 
 /** The constraint that the library itself adds for `require()` of ES modules. */
 const REQUIRE_ESM = { name: "require() of ES modules", range: "^20.19.0 || >=22.12.0" };

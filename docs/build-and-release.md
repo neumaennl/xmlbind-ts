@@ -4,7 +4,7 @@ title: Build and release
 description: How the package is built, linted, packaged and published - the npm scripts, the TypeScript configurations, the module format and the package contents, GitHub Packages, the Node.js version and its scripts, the structure of the scripts, CI, Dependabot, and the changelog.
 tags: [build, npm, packaging, github-packages, node-version, ci, dependabot]
 status: draft
-generated: { by: human:neumaennl, at: 2026-11-30T12:07:37Z }
+generated: { by: human:neumaennl, at: 2026-11-30T13:41:52Z }
 sources:
   - id: manifest
     resource: ../package.json
@@ -86,13 +86,13 @@ This document describes how the package is built, checked, packaged and publishe
 
 # TypeScript configurations
 
-| File                    | Covers               | Purpose                                                                                                                                                                       |
-| ----------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tsconfig.target.json`  | —                    | the ECMAScript edition of the supported Node.js version as `target` and `lib`; the build and the scripts extend it                                                            |
-| `tsconfig.build.json`   | `src/`               | the build: `NodeNext` modules, `strict`, `noUncheckedIndexedAccess`, unreachable code as an error, declarations, output in `dist/`                                            |
-| `tsconfig.test.json`    | `src/`, `__tests__/` | type-checking the tests in an editor; extends the build configuration and emits nothing                                                                                       |
-| `tsconfig.scripts.json` | `scripts/`           | type-checking the scripts, which Node.js runs directly as TypeScript; `strict`, `noUncheckedIndexedAccess`, unreachable code as an error, and only erasable syntax is allowed |
-| `tsconfig.json`         | —                    | references the build, test and scripts configurations, for editors and `tsc --build`                                                                                          |
+| File                    | Covers                    | Purpose                                                                                                                                                                       |
+| ----------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tsconfig.target.json`  | —                         | the ECMAScript edition of the supported Node.js version as `target` and `lib`; the build and the scripts extend it                                                            |
+| `tsconfig.build.json`   | `src/` without test files | the build: `NodeNext` modules, `strict`, `noUncheckedIndexedAccess`, unreachable code as an error, declarations, output in `dist/`                                            |
+| `tsconfig.test.json`    | `src/`, `__tests__/`      | type-checking the tests in an editor; extends the build configuration, but includes the test files in `src/`, and emits nothing                                               |
+| `tsconfig.scripts.json` | `scripts/`                | type-checking the scripts, which Node.js runs directly as TypeScript; `strict`, `noUncheckedIndexedAccess`, unreachable code as an error, and only erasable syntax is allowed |
+| `tsconfig.json`         | —                         | references the build, test and scripts configurations, for editors and `tsc --build`                                                                                          |
 
 The build configuration enables `experimentalDecorators` and `emitDecoratorMetadata`, but the library itself declares no decorated classes, so these options do not affect the output.[^tsconfig-build] Which decorators an application uses depends on its own configuration; both kinds are supported ([ADR 001](architecture/001-reimplementation.md#principles)). No script or CI step uses `tsconfig.test.json` (see [Tests are not type-checked](known-issues.md#tests-are-not-type-checked)).[^tsconfig-test]
 
@@ -170,11 +170,11 @@ To run one check alone, use `npx eslint .`, `npx fallow dupes --no-cache --fail-
 
 ESLint gives each kind of file the rules that fit it:[^eslint]
 
-| Files                               | Rules                                                                                                                        |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `.ts`                               | the recommended rules of ESLint, and the strict and stylistic rules of `typescript-eslint` with type information (see below) |
-| `.ts` in `__tests__` folders        | in addition, the recommended rules of the Vitest plugin                                                                      |
-| `.mjs`, such as `eslint.config.mjs` | the recommended rules of ESLint                                                                                              |
+| Files                                         | Rules                                                                                                                        |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `.ts`                                         | the recommended rules of ESLint, and the strict and stylistic rules of `typescript-eslint` with type information (see below) |
+| `*.test.ts`, and `.ts` in `__tests__` folders | in addition, the recommended rules of the Vitest plugin                                                                      |
+| `.mjs`, such as `eslint.config.mjs`           | the recommended rules of ESLint                                                                                              |
 
 The project's own settings:
 
@@ -243,7 +243,7 @@ fallow finds the entry points itself, in `package.json` and in the configuration
 `npm run lint` runs it twice:
 
 - **`fallow dead-code`** checks the whole project, including the tests.
-- **`fallow dead-code --production`** leaves out the tests and the devDependencies. It finds code that only tests use, such as an export that only a test imports, or a method that only tests call.
+- **`fallow dead-code --production`** leaves out the tests and the devDependencies. It finds code that only tests use, such as an export that only a test imports, or a method that only tests call. It counts the `*.test.ts` files and the files in `__tests__/` folders as tests.
 
 Both runs use `--fail-on-issues`, so every finding fails the run, also the kinds that fallow only reports as warnings by default, such as an unused devDependency. There is no baseline. `--no-cache` keeps fallow from writing a cache into the checkout.
 

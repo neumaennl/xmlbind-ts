@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { main } from "../check-anonymous-types.ts";
+import { main } from "./check-anonymous-types.ts";
 
 describe("main", () => {
   let dir: string;

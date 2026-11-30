@@ -1,10 +1,10 @@
 ---
 type: Testing Strategy
 title: Testing
-description: How xmlbind-ts is tested - running the tests, the two Vitest projects for legacy and Stage 3 decorators, the test utilities and resources, the kinds of tests, coverage, CI, and what the tests do not cover.
-tags: [testing, vitest, decorators, coverage, ci]
+description: How xmlbind-ts is tested - running the tests, where the tests are, the two Vitest projects for legacy and Stage 3 decorators, the test utilities and resources, the kinds of tests, coverage, CI, and what the tests do not cover.
+tags: [testing, vitest, decorators, coverage, ci, layout]
 status: draft
-generated: { by: human:neumaennl, at: 2026-11-27T11:04:48Z }
+generated: { by: human:neumaennl, at: 2026-11-30T13:41:52Z }
 sources:
   - id: manifest
     resource: ../package.json
@@ -38,14 +38,40 @@ This document describes how xmlbind-ts and its scripts are tested, and what the 
 
 # Running the tests
 
-| Command                                                 | What it does                                                                         |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `npm test`                                              | builds the library and type-checks the scripts (`pretest`), then runs all tests once |
-| `npm test -- --coverage`                                | the same, with a coverage report; fails if the coverage is below the thresholds      |
-| `npx vitest run scripts/__tests__/node-version.test.ts` | runs one test file, without `pretest`                                                |
-| `npx vitest`                                            | runs the tests in watch mode                                                         |
+| Command                                       | What it does                                                                         |
+| --------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `npm test`                                    | builds the library and type-checks the scripts (`pretest`), then runs all tests once |
+| `npm test -- --coverage`                      | the same, with a coverage report; fails if the coverage is below the thresholds      |
+| `npx vitest run scripts/node-version.test.ts` | runs one test file, without `pretest`                                                |
+| `npx vitest`                                  | runs the tests in watch mode                                                         |
 
 The scripts are defined in `package.json`.[^manifest] The tests import the library from `src/`, not from `dist/`.
+
+# Where the tests are
+
+A unit test sits next to its module. It has the name of the module, with `.test.ts` instead of `.ts`:
+
+| Module                    | Unit test                      |
+| ------------------------- | ------------------------------ |
+| `scripts/lib/versions.ts` | `scripts/lib/versions.test.ts` |
+| `src/<module>.ts`         | `src/<module>.test.ts`         |
+
+This makes a module without a unit test easy to see. When a module is moved or renamed, its test is right next to it, so it is easy to move or rename as well.
+
+The `__tests__/` folders hold only what is not the unit test of one module:
+
+- test helpers and test resources (see [Utilities and resources](#utilities-and-resources));
+- integration tests (see [Kinds of tests](#kinds-of-tests));
+- `upstream-behavior.test.ts`, the tests of the workarounds for dependencies (see [Documentation](development-guidelines.md#documentation) in the development guidelines).
+
+`__tests__/` at the root is for the library, `scripts/__tests__/` for the scripts.
+
+The tools treat a test file the same, wherever it is:
+
+- Vitest runs every `*.test.ts` file (see [Two Vitest projects](#two-vitest-projects)).
+- The build leaves out the test files in `src/`, and `tsconfig.test.json` includes them (see [TypeScript configurations](build-and-release.md#typescript-configurations)).
+- ESLint applies the rules of the tests to every `*.test.ts` file and to all files in `__tests__/` folders (see [ESLint](build-and-release.md#eslint)).
+- Coverage and the check of anonymous types leave out test files and `__tests__/` folders (see [Coverage](#coverage) and [Anonymous types](build-and-release.md#anonymous-types)).
 
 # Two Vitest projects
 
@@ -62,7 +88,7 @@ Both projects compile TypeScript with their own plugin, which calls `ts.transpil
 
 Further settings:
 
-- `include` is `**/__tests__/**/*.test.ts`, which covers `__tests__/` and `scripts/__tests__/`.
+- `include` is `**/*.test.ts`. It covers the unit tests next to their modules and the tests in `__tests__/` folders.
 - `exclude` adds the local drafts in `.drafts/` to Vitest's defaults, because Vitest does not read `.git/info/exclude`, where Git excludes them.
 - `globals: true` makes `describe`, `test`, `expect` and `vi` available without imports, and `restoreMocks: true` restores mocks after each test.
 - Besides the console output, the results are written to `test-results/vitest-junit.xml` and `test-results/vitest-results.json`.
@@ -101,7 +127,7 @@ Larger XSD and XML snippets are kept in `__tests__/test-resources/`:
 
 - **Unit tests** test one module or class. They import that module and call what it exports. A module exports nothing only for its tests (see [Code quality](development-guidelines.md#code-quality)). What the module imports may be mocked, so that the test depends only on the unit, or used as it is.
 - **Integration tests** test several modules together. Each module is tested by its unit tests first; an integration test only checks what the modules do together, such as the round trip of a whole document, and does not repeat the cases of the unit tests. A test that reaches a module only through another module is an integration test of both, even if it is meant to test the inner one; to test that module as a unit, call it directly.
-- **Script tests** check the scripts: the Node.js version scripts with stubbed network access, and the check of anonymous types on files in a temporary folder.
+- **Script tests** are the unit tests of the scripts. They check the Node.js version scripts with stubbed network access, and the check of anonymous types on files in a temporary folder.
 
 The parts of version 3 add the kinds of tests they need. The tests of 2.x at the tag `2.4.0` are a list of cases to look at, not code to port ([ADR 001](architecture/001-reimplementation.md#how-the-branch-starts)).
 

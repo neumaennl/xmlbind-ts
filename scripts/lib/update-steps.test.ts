@@ -1,8 +1,8 @@
-import { installNode, runWith } from "../lib/node-setup.ts";
-import { offerSteps } from "../lib/update-steps.ts";
-import { restoreTerminal, stubTerminal } from "./testHelpers.ts";
+import { installNode, runWith } from "./node-setup.ts";
+import { offerSteps } from "./update-steps.ts";
+import { restoreTerminal, stubTerminal } from "../__tests__/testHelpers.ts";
 
-vi.mock("../lib/node-setup.ts", () => ({ installNode: vi.fn(), runWith: vi.fn() }));
+vi.mock("./node-setup.ts", () => ({ installNode: vi.fn(), runWith: vi.fn() }));
 
 const STEPS = ["npm install", "npm run lint", "npm test"];
 const PRINTED = "Install and use Node 24.21.0, then run:\n  npm install\n  npm run lint\n  npm test";

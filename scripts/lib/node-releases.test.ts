@@ -10,8 +10,8 @@ import {
   typesNodeMajor,
   typesNodeRange,
   type NodeData,
-} from "../lib/node-releases.ts";
-import { RELEASES, SCHEDULE, TYPES_NODE } from "./testHelpers.ts";
+} from "./node-releases.ts";
+import { RELEASES, SCHEDULE, TYPES_NODE } from "../__tests__/testHelpers.ts";
 
 const DATA: NodeData = { schedule: SCHEDULE, releases: RELEASES, typesNode: TYPES_NODE };
 

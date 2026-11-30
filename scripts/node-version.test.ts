@@ -1,14 +1,22 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { offerSteps } from "../lib/update-steps.ts";
-import { check, main, update } from "../node-version.ts";
-import { base, restoreTerminal, SCHEDULE, stubFetch, stubNodeData, stubTerminal, URLS } from "./testHelpers.ts";
+import { offerSteps } from "./lib/update-steps.ts";
+import { check, main, update } from "./node-version.ts";
+import {
+  base,
+  restoreTerminal,
+  SCHEDULE,
+  stubFetch,
+  stubNodeData,
+  stubTerminal,
+  URLS,
+} from "./__tests__/testHelpers.ts";
 
 const asker = { question: vi.fn<(query: string) => Promise<string>>(), close: vi.fn() };
 
 vi.mock("node:readline/promises", () => ({ createInterface: vi.fn(() => asker) }));
-vi.mock("../lib/update-steps.ts", () => ({ offerSteps: vi.fn() }));
+vi.mock("./lib/update-steps.ts", () => ({ offerSteps: vi.fn() }));
 
 const TODAY = "2026-10-14";
 const ES2022 = { target: "ES2022", lib: ["ES2022"] };

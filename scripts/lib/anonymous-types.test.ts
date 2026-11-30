@@ -1,4 +1,4 @@
-import { findRepeatedTypes, type SourceText } from "../lib/anonymous-types.ts";
+import { findRepeatedTypes, type SourceText } from "./anonymous-types.ts";
 
 /**
  * Finds the repeated anonymous types in one file.
