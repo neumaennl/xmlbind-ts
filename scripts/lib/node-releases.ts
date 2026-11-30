@@ -1,10 +1,11 @@
-// Looks up the Node releases and their schedule, the @types/node versions, and
-// the Node versions that the runtime dependencies accept. Used by node-version.ts.
+// The Node release lines and what follows from them: which lines are supported, how close a line is to its
+// end of life, the @types/node versions of a line, and the Node versions that the runtime dependencies
+// accept. Downloads nothing; release-data.ts downloads the data. Used by node-version.ts.
 
-import { compareVersions, isVersion, latestOfMajor, parseVersion, satisfies } from "./versions.ts";
+import { latestOfMajor, satisfies } from "./versions.ts";
 
 /** A release line of Node as the Node release schedule lists it. */
-interface ReleaseLine {
+export interface ReleaseLine {
   start: string;
   lts?: string;
   maintenance?: string;
@@ -67,24 +68,10 @@ export const WARN_DAYS = 90;
  */
 const REQUIRE_ESM: Constraint = { name: "require() of ES modules", range: "^20.19.0 || >=22.12.0" };
 
-interface NodeIndexEntry {
-  version: string;
-}
-
-interface NpmDocument {
-  versions: Record<string, object>;
-}
-
 /** The parts of `package-lock.json` that are read. */
 export interface PackageLock {
   packages: Record<string, { version?: string; dev?: boolean; devOptional?: boolean; engines?: unknown }>;
 }
-
-const SOURCES = {
-  nodeSchedule: "https://raw.githubusercontent.com/nodejs/Release/main/schedule.json",
-  nodeIndex: "https://nodejs.org/dist/index.json",
-  npmPackage: (name: string): string => `https://registry.npmjs.org/${name.replace("/", "%2f")}`,
-};
 
 /**
  * Reads the major version from `engines.node`.
@@ -296,62 +283,4 @@ export function newestLts(data: NodeData, today: string): number | undefined {
     .map(([key]) => Number(key.slice(1)))
     .filter((major) => latestOfMajor(data.releases, major))
     .sort((a, b) => b - a)[0];
-}
-
-/**
- * Fetches a URL and parses its body as JSON.
- *
- * @param url - The URL
- * @param headers - Additional request headers
- * @returns The parsed body
- * @throws An {@link Error} if the request fails
- */
-async function downloadJson<T>(url: string, headers: Record<string, string> = {}): Promise<T> {
-  const response = await fetch(url, { headers });
-  if (!response.ok) {
-    throw new Error(`${url}: HTTP ${response.status}`);
-  }
-  return (await response.json()) as T;
-}
-
-/**
- * Downloads the Node release schedule.
- *
- * @returns The schedule
- */
-export function loadSchedule(): Promise<Schedule> {
-  return downloadJson<Schedule>(SOURCES.nodeSchedule);
-}
-
-/**
- * Downloads the published versions of `@types/node`.
- *
- * @returns The versions
- */
-async function loadTypesNode(): Promise<string[]> {
-  const accept = { Accept: "application/vnd.npm.install-v1+json" };
-  return Object.keys((await downloadJson<NpmDocument>(SOURCES.npmPackage("@types/node"), accept)).versions);
-}
-
-/**
- * Downloads the released Node versions.
- *
- * @returns The versions without `v`, oldest first
- */
-async function loadReleases(): Promise<string[]> {
-  const index = await downloadJson<NodeIndexEntry[]>(SOURCES.nodeIndex);
-  return index
-    .map((r) => r.version.replace(/^v/, ""))
-    .filter(isVersion)
-    .sort((a, b) => compareVersions(parseVersion(a), parseVersion(b)));
-}
-
-/**
- * Downloads all lookup data.
- *
- * @returns The lookup data
- */
-export async function loadData(): Promise<NodeData> {
-  const [schedule, releases, typesNode] = await Promise.all([loadSchedule(), loadReleases(), loadTypesNode()]);
-  return { schedule, releases, typesNode };
 }

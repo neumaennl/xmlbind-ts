@@ -4,7 +4,6 @@ import {
   enginesMajor,
   exclusions,
   listLines,
-  loadData,
   newestLts,
   runtimeConstraints,
   supportedLines,
@@ -12,16 +11,12 @@ import {
   typesNodeRange,
   type NodeData,
 } from "../lib/node-releases.ts";
-import { RELEASES, SCHEDULE, stubFetch, stubNodeData, TYPES_NODE, URLS } from "./testHelpers.ts";
+import { RELEASES, SCHEDULE, TYPES_NODE } from "./testHelpers.ts";
 
 const DATA: NodeData = { schedule: SCHEDULE, releases: RELEASES, typesNode: TYPES_NODE };
 
 /** The constraint that `runtimeConstraints()` adds for `require()` of ES modules. */
 const REQUIRE_ESM = { name: "require() of ES modules", range: "^20.19.0 || >=22.12.0" };
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe("node-releases", () => {
   describe("enginesMajor", () => {
@@ -200,20 +195,6 @@ describe("node-releases", () => {
     test("should return the newest LTS line", () => {
       expect(newestLts(DATA, "2026-10-14")).toBe(24);
       expect(newestLts(DATA, "2026-10-28")).toBe(26);
-    });
-  });
-
-  describe("loadData", () => {
-    test("should download the schedule, the releases oldest first and the @types/node versions", async () => {
-      stubNodeData();
-
-      await expect(loadData()).resolves.toEqual(DATA);
-    });
-
-    test("should fail if a download fails", async () => {
-      stubFetch({ [URLS.index]: [] });
-
-      await expect(loadData()).rejects.toThrow(`${URLS.schedule}: HTTP 404`);
     });
   });
 });

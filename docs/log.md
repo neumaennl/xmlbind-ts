@@ -1,5 +1,10 @@
 # Knowledge Bundle Update Log
 
+## 2026-11-30
+
+- **Update**: [Development guidelines](development-guidelines.md#code-quality): a module has one clear responsibility, and its exports are its API; what belongs to the API is exported, including the types of exported signatures, even if no other module imports them yet, and implementation details stay private. [Unused code](build-and-release.md#unused-code): fallow checks with `private-type-leaks` that an exported signature names no type that its module does not export, and does not report the types of exported signatures as unused.
+- **Update**: [Scripts](build-and-release.md#scripts) is new: an entry script contains only its command line and exports only its commands; the modules of `scripts/lib/` each have one responsibility: versions (`versions.ts`), the release lines (`node-releases.ts`), downloading the data (`release-data.ts`), the values in the files of the project (`project-files.ts`, formerly `compiler-target.ts`), the steps after an update (`update-steps.ts`, `node-setup.ts`) and finding repeated anonymous types (`anonymous-types.ts`). fallow counts every export of an entry script as used, so it does not find one that only tests use.
+
 ## 2026-11-27
 
 - **Update**: [Duplicated code](build-and-release.md#duplicated-code): fallow never reports a `code-duplication` ignore comment as stale, in any of its forms, not only the range.

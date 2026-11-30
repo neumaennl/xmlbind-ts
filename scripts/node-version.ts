@@ -15,21 +15,15 @@
 //     match engines.node, if a runtime dependency excludes a version that
 //     engines.node includes, or if the Node version has reached its end of life;
 //     warns in the 90 days before. With --strict, a warning fails as well.
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { pathToFileURL } from "node:url";
-import { editionProblems, loadEdition, loadEditions, missingEdition, writeEdition } from "./lib/compiler-target.ts";
 import {
   describeExclusions,
   endOfLife,
   enginesMajor,
   exclusions,
   listLines,
-  loadData,
-  loadSchedule,
   newestLts,
-  runtimeConstraints,
   supportedLines,
   typesNodeMajor,
   typesNodeRange,
@@ -37,43 +31,16 @@ import {
   type Constraint,
   type LineRow,
   type NodeData,
-  type PackageLock,
   type Schedule,
   type Severity,
 } from "./lib/node-releases.ts";
+import { editionProblems, readProject, writeValues, type ProjectState, type Values } from "./lib/project-files.ts";
+import { loadData, loadEdition, loadEditions, loadSchedule, missingEdition } from "./lib/release-data.ts";
 import { offerSteps, type Asker } from "./lib/update-steps.ts";
 import { latestOfMajor } from "./lib/versions.ts";
 
 /** The ECMAScript edition per Node major version, undefined for those without a `@tsconfig/bases` configuration. */
 type Editions = Map<number, string | undefined>;
-
-/** The parts of `package.json` that the script reads and writes. */
-export interface PackageJson {
-  engines?: { node?: string };
-  devDependencies: Record<string, string>;
-}
-
-/** `package.json` as read from disk, with its line endings. */
-export interface Manifest {
-  pkg: PackageJson;
-  crlf: boolean;
-}
-
-/** The values that the script writes. */
-export interface Values {
-  major: number;
-  typesNode: string;
-  /** The ECMAScript edition, for example `ES2024`. */
-  edition: string;
-}
-
-/** The current state of the project. */
-interface Current extends Manifest {
-  engines?: string;
-  typesNode?: string;
-  nvmrc?: string;
-  constraints: Constraint[];
-}
 
 /**
  * Formats rows as a text table with aligned columns.
@@ -83,7 +50,7 @@ interface Current extends Manifest {
  * @returns The table
  * @throws An {@link Error} if a row does not have as many cells as the header
  */
-export function formatTable(header: string[], rows: string[][]): string {
+function formatTable(header: string[], rows: string[][]): string {
   for (const row of rows) {
     if (row.length !== header.length) {
       throw new Error(`Table row has ${row.length} cells, but the header has ${header.length}: ${row.join(" | ")}`);
@@ -97,40 +64,6 @@ export function formatTable(header: string[], rows: string[][]): string {
       .join("  ")
       .trimEnd();
   return [line(header), line(widths.map((w) => "-".repeat(w))), ...rows.map(line)].join("\n");
-}
-
-/**
- * Reads a file, or returns undefined if it does not exist.
- *
- * @param path - The path
- * @returns The content
- */
-function readOptional(path: string): string | undefined {
-  try {
-    return readFileSync(path, "utf8");
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * Reads `package.json`, `.nvmrc` and the runtime dependencies from `package-lock.json`.
- *
- * @param dir - The folder that contains the files
- * @returns The current state
- */
-function readCurrent(dir: string): Current {
-  const text = readFileSync(join(dir, "package.json"), "utf8");
-  const pkg = JSON.parse(text) as PackageJson;
-  const lock = JSON.parse(readFileSync(join(dir, "package-lock.json"), "utf8")) as PackageLock;
-  return {
-    pkg,
-    crlf: text.includes("\r\n"),
-    engines: pkg.engines?.node,
-    typesNode: pkg.devDependencies["@types/node"],
-    nvmrc: readOptional(join(dir, ".nvmrc"))?.trim(),
-    constraints: runtimeConstraints(lock),
-  };
 }
 
 /**
@@ -195,7 +128,7 @@ function report(level: Severity, text: string): void {
  * @returns The exit code: 0 if everything matches, 1 otherwise
  */
 export async function check(dir = ".", today = todayUtc(), strict = false): Promise<number> {
-  const current = readCurrent(dir);
+  const current = readProject(dir);
   const major = enginesMajor(current.engines);
   if (major === undefined) {
     report(
@@ -256,7 +189,7 @@ export async function check(dir = ".", today = todayUtc(), strict = false): Prom
  * @param editions - The ECMAScript edition per major version
  * @returns Why it cannot, or undefined if it can
  */
-export function rejectMajor(
+function rejectMajor(
   major: number,
   data: NodeData,
   constraints: Constraint[],
@@ -297,7 +230,7 @@ function parseMajor(text: string): number | undefined {
  * @param current - The current state
  * @param editions - The ECMAScript edition per major version
  */
-function printOverview(rows: LineRow[], current: Current, editions: Editions): void {
+function printOverview(rows: LineRow[], current: ProjectState, editions: Editions): void {
   console.log("\nThe runtime dependencies accept these Node versions:");
   console.log(current.constraints.map((c) => `  ${c.name}: ${c.range}`).join("\n"));
   const header = ["Node", "Status", "Accepted by dependencies", "@types/node", "ECMAScript", "Latest", "End of life"];
@@ -331,9 +264,9 @@ function printOverview(rows: LineRow[], current: Current, editions: Editions): v
  * @param rl - The terminal interface
  * @returns The major version
  */
-export async function choose(
+async function choose(
   data: NodeData,
-  current: Current,
+  current: ProjectState,
   today: string,
   editions: Editions,
   rl: Asker
@@ -355,24 +288,6 @@ export async function choose(
 }
 
 /**
- * Writes the values into `package.json`, `.nvmrc` and `tsconfig.target.json`,
- * keeping the line endings of `package.json` (Git may check files out with CRLF
- * on Windows).
- *
- * @param manifest - The parsed `package.json` and its line endings
- * @param values - The values to write
- * @param dir - The folder with `package.json`, `.nvmrc` and `tsconfig.target.json`
- */
-export function writeValues({ pkg, crlf }: Manifest, values: Values, dir = "."): void {
-  const eol = crlf ? "\r\n" : "\n";
-  pkg.engines = { ...pkg.engines, node: `>=${values.major}` };
-  pkg.devDependencies["@types/node"] = values.typesNode;
-  writeFileSync(join(dir, "package.json"), `${JSON.stringify(pkg, null, 2)}\n`.replace(/\n/g, eol));
-  writeFileSync(join(dir, ".nvmrc"), `${values.major}${eol}`);
-  writeEdition(dir, values.edition, crlf);
-}
-
-/**
  * Updates the supported Node major version in `engines.node`, `@types/node`,
  * `.nvmrc` and `tsconfig.target.json`.
  *
@@ -386,7 +301,7 @@ export async function update(requested: string | undefined, dir = ".", today = t
   if (!requested && !process.stdin.isTTY) {
     throw new Error("Not running in a terminal: give the Node major version, for example `update 24`.");
   }
-  const current = readCurrent(dir);
+  const current = readProject(dir);
   const data = await loadData();
   const editions = await loadEditions(supportedLines(data.schedule, today));
   const rl = createInterface({ input: process.stdin, output: process.stdout });
@@ -411,7 +326,7 @@ export async function update(requested: string | undefined, dir = ".", today = t
       throw new Error(missingEdition(major));
     }
     const values: Values = { major, typesNode: typesNodeRange(major, data.typesNode) ?? "", edition };
-    writeValues(current, values, dir);
+    writeValues(dir, values);
     console.log(
       `Set engines.node >=${major}, @types/node ${values.typesNode}, .nvmrc ${major} and the ECMAScript edition ${edition}.`
     );

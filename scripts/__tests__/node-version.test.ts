@@ -2,18 +2,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { offerSteps } from "../lib/update-steps.ts";
-import { check, formatTable, main, rejectMajor, update, writeValues } from "../node-version.ts";
-import {
-  base,
-  RELEASES,
-  restoreTerminal,
-  SCHEDULE,
-  stubFetch,
-  stubNodeData,
-  stubTerminal,
-  TYPES_NODE,
-  URLS,
-} from "./testHelpers.ts";
+import { check, main, update } from "../node-version.ts";
+import { base, restoreTerminal, SCHEDULE, stubFetch, stubNodeData, stubTerminal, URLS } from "./testHelpers.ts";
 
 const asker = { question: vi.fn<(query: string) => Promise<string>>(), close: vi.fn() };
 
@@ -21,13 +11,6 @@ vi.mock("node:readline/promises", () => ({ createInterface: vi.fn(() => asker) }
 vi.mock("../lib/update-steps.ts", () => ({ offerSteps: vi.fn() }));
 
 const TODAY = "2026-10-14";
-const DATA = { schedule: SCHEDULE, releases: RELEASES, typesNode: TYPES_NODE };
-const CONSTRAINTS = [{ name: "commander 15.0.0", range: ">=22.12.0" }];
-const EDITIONS = new Map([
-  [22, "ES2022"],
-  [24, "ES2024"],
-  [26, "ES2025"],
-]);
 const ES2022 = { target: "ES2022", lib: ["ES2022"] };
 const ES2024 = { target: "ES2024", lib: ["ES2024"] };
 
@@ -116,21 +99,6 @@ afterEach(() => {
 });
 
 describe("node-version", () => {
-  describe("formatTable", () => {
-    test("should align the columns and underline the header", () => {
-      expect(formatTable(["A", "Long"], [["xyz", "1"]])).toBe("A    Long\n---  ----\nxyz  1");
-    });
-
-    test.each([
-      ["fewer", ["xyz"]],
-      ["more", ["xyz", "1", "2"]],
-    ])("should throw if a row has %s cells than the header", (_, row) => {
-      expect(() => formatTable(["A", "Long"], [row])).toThrow(
-        `Table row has ${row.length} cells, but the header has 2`
-      );
-    });
-  });
-
   describe("check", () => {
     test("should return 0 if everything matches and the end of life is far away", async () => {
       writeProject();
@@ -249,49 +217,6 @@ describe("node-version", () => {
     });
   });
 
-  describe("rejectMajor", () => {
-    test.each([
-      [24, undefined],
-      [23, "Node 23 has no release."],
-      [25, "Node 25 has reached its end of life or is not in the Node release schedule."],
-      [
-        22,
-        ">=22 would include versions that runtime dependencies exclude: Node 22.0.0 by commander 15.0.0 (>=22.12.0).",
-      ],
-    ])("should for %s return %s", (major, expected) => {
-      expect(rejectMajor(major, DATA, CONSTRAINTS, TODAY, EDITIONS)).toBe(expected);
-    });
-
-    test("should reject a major version without @types/node", () => {
-      expect(rejectMajor(24, { ...DATA, typesNode: [] }, CONSTRAINTS, TODAY, EDITIONS)).toBe(
-        "There is no @types/node 24.x."
-      );
-    });
-
-    test("should reject a major version without an ECMAScript edition", () => {
-      expect(rejectMajor(24, DATA, CONSTRAINTS, TODAY, new Map())).toBe(
-        "There is no @tsconfig/bases configuration for Node 24."
-      );
-    });
-  });
-
-  describe("writeValues", () => {
-    test("should write the values and keep the other fields and the CRLF line endings", () => {
-      const pkg = { devDependencies: { "@types/node": "^26.4.0", typescript: "^6.0.3" } };
-
-      writeValues({ pkg, crlf: true }, { major: 24, typesNode: "^24.12.0", edition: "ES2024" }, dir);
-
-      expect(JSON.parse(read("package.json"))).toEqual({
-        devDependencies: { "@types/node": "^24.12.0", typescript: "^6.0.3" },
-        engines: { node: ">=24" },
-      });
-      expect(read("package.json")).toContain("\r\n");
-      expect(read(".nvmrc")).toBe("24\r\n");
-      expect(JSON.parse(read("tsconfig.target.json"))).toEqual({ compilerOptions: ES2024 });
-      expect(read("tsconfig.target.json")).toContain("\r\n");
-    });
-  });
-
   describe("update", () => {
     test("should fail without a version if there is no terminal", async () => {
       await expect(update(undefined, dir, TODAY)).rejects.toThrow("Not running in a terminal");
@@ -316,13 +241,26 @@ describe("node-version", () => {
     });
 
     test.each([
-      ["22", "Node 22.0.0 by commander 15.0.0 (>=22.12.0), require() of ES modules"],
+      [
+        "22",
+        ">=22 would include versions that runtime dependencies exclude: Node 22.0.0 by commander 15.0.0 (>=22.12.0), require() of ES modules",
+      ],
+      ["23", "Node 23 has no release."],
+      ["25", "Node 25 has reached its end of life or is not in the Node release schedule."],
       ["24.21.0", 'Not a major version: "24.21.0"'],
     ])("should reject the given version %s and write nothing", async (requested, message) => {
       writeProject();
       stubNodeData();
 
       await expect(update(requested, dir, TODAY)).rejects.toThrow(message);
+      expect(read(".nvmrc")).toBe("24\n");
+    });
+
+    test("should reject a version without @types/node and write nothing", async () => {
+      writeProject();
+      stubNodeData([], ["22.13.17", "26.0.1"]);
+
+      await expect(update("24", dir, TODAY)).rejects.toThrow("There is no @types/node 24.x.");
       expect(read(".nvmrc")).toBe("24\n");
     });
 

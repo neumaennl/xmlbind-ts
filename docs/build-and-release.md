@@ -1,10 +1,10 @@
 ---
 type: Build
 title: Build and release
-description: How the package is built, linted, packaged and published - the npm scripts, the TypeScript configurations, the module format and the package contents, GitHub Packages, the Node.js version and its scripts, CI, Dependabot, and the changelog.
+description: How the package is built, linted, packaged and published - the npm scripts, the TypeScript configurations, the module format and the package contents, GitHub Packages, the Node.js version and its scripts, the structure of the scripts, CI, Dependabot, and the changelog.
 tags: [build, npm, packaging, github-packages, node-version, ci, dependabot]
 status: draft
-generated: { by: human:neumaennl, at: 2026-11-27T11:50:04Z }
+generated: { by: human:neumaennl, at: 2026-11-30T12:07:37Z }
 sources:
   - id: manifest
     resource: ../package.json
@@ -32,10 +32,13 @@ sources:
     title: Node.js version script
   - id: node-releases
     resource: ../scripts/lib/node-releases.ts
-    title: Node.js release data
-  - id: compiler-target
-    resource: ../scripts/lib/compiler-target.ts
-    title: ECMAScript edition per Node.js version
+    title: Node.js release lines
+  - id: release-data
+    resource: ../scripts/lib/release-data.ts
+    title: Downloads of the Node.js release data and the ECMAScript editions
+  - id: project-files
+    resource: ../scripts/lib/project-files.ts
+    title: Values of the project that follow from the Node.js version
   - id: eslint
     resource: ../eslint.config.mjs
     title: ESLint configuration
@@ -123,7 +126,7 @@ The package supports one Node.js major version and all newer ones, declared in `
 | `engines.node`         | `>=` and the major version, for example `>=24`. All runtime dependencies must accept every version it includes: its first release, such as 24.0.0, and the first release of every newer line before its end of life. |
 | `@types/node`          | `^` and a version with the same major version, so that the types offer no API of a newer Node.js version. Dependabot ignores its major updates.                                                                      |
 | `.nvmrc`               | the major version, for example `24`. Development and CI use the latest release of that major version.                                                                                                                |
-| `tsconfig.target.json` | `target` and the only entry of `lib` are the edition of the `@tsconfig/bases` configuration for the major version, for example `ES2024` from `node24.json`; the case does not matter.[^compiler-target]              |
+| `tsconfig.target.json` | `target` and the only entry of `lib` are the edition of the `@tsconfig/bases` configuration for the major version, for example `ES2024` from `node24.json`; the case does not matter.[^project-files]                |
 
 `engines.node` is a declaration, not a lock: Node.js itself ignores it, and npm and pnpm only warn about an unsupported version unless `engine-strict` is set. Besides the runtime dependencies, `node:check` checks the range in which Node.js can `require()` ES modules, because generated classes compiled as CommonJS load the package that way.[^node-releases]
 
@@ -131,7 +134,20 @@ The package supports one Node.js major version and all newer ones, declared in `
 
 `npm run node:update` changes the major version. It lists the runtime dependencies and the Node.js versions they accept, and a table of the release lines with their status, whether all dependencies accept them, the matching `@types/node`, the ECMAScript edition, the latest release and the end of life. It asks for the major version, with the newest LTS version as the default, and refuses one without a `@tsconfig/bases` configuration. It writes `package.json`, `.nvmrc` and `tsconfig.target.json`, and offers to install the latest release of that version with nvm, nvm-windows or fnm and to run `npm install`, `npm run lint` and `npm test` with it. `npm run node:update -- <major>` skips the question. The supported version in `README.md` is then updated by hand, and everything is committed together.
 
-The scripts read the release schedule from the Node.js release repository on GitHub, the releases from nodejs.org and the versions of `@types/node` from the npm registry.[^node-releases] They read the `@tsconfig/bases` configurations from its repository on GitHub, from which the packages `@tsconfig/node<major>` are published.[^compiler-target]
+The scripts read the release schedule from the Node.js release repository on GitHub, the releases from nodejs.org and the versions of `@types/node` from the npm registry. They read the `@tsconfig/bases` configurations from its repository on GitHub, from which the packages `@tsconfig/node<major>` are published.[^release-data]
+
+# Scripts
+
+An entry script, the file that Node.js runs, contains only its command line and exports only its commands, such as `check()` and `update()` of `node-version.ts`, which its tests call. The rest is in the modules of `scripts/lib/`. Each has one responsibility, and its exports are its API (see [Code quality](development-guidelines.md#code-quality)):
+
+- `versions.ts`: Node.js versions and the ranges of `engines.node`;
+- `node-releases.ts`: the release lines and what follows from them, such as the end of life and the versions that the runtime dependencies accept;
+- `release-data.ts`: downloading the data that they are derived from;
+- `project-files.ts`: these values in `package.json`, `package-lock.json`, `.nvmrc` and `tsconfig.target.json`;
+- `update-steps.ts` and `node-setup.ts`: installing a Node.js version after an update and running the checks with it;
+- `anonymous-types.ts`: finding repeated anonymous types (see [Anonymous types](#anonymous-types)).
+
+fallow counts every export of an entry script as used (see [Unused code](#unused-code)), so it does not find an export of an entry script that only its tests use.
 
 # Lint
 
@@ -218,7 +234,7 @@ Code that has to stay duplicated is put between two comments, each on its own li
 ESLint and TypeScript only find unused code within one file (see [ESLint](#eslint)). [fallow](https://fallow.tools) checks the whole project.[^fallow] It finds:
 
 - files that nothing imports;
-- exports and types that no other module imports, also when the same file uses them;
+- exports and types that no other module imports, also when the same file uses them; a type that an exported signature names counts as used (see below);
 - public, protected and static class members and enum members that nothing uses;
 - dependencies in `package.json` that no code uses, and packages that code uses but `package.json` does not list.
 
@@ -231,11 +247,12 @@ fallow finds the entry points itself, in `package.json` and in the configuration
 
 Both runs use `--fail-on-issues`, so every finding fails the run, also the kinds that fallow only reports as warnings by default, such as an unused devDependency. There is no baseline. `--no-cache` keeps fallow from writing a cache into the checkout.
 
-`.fallowrc.jsonc` adds three rules:[^fallow]
+`.fallowrc.jsonc` adds four rules:[^fallow]
 
 - `require-suppression-reason`: an ignore comment must give its reason after `--`, as in `// fallow-ignore-next-line unused-export -- <reason>`.
 - `stale-suppressions` as an error: an ignore comment that no longer suppresses anything fails the run, so it is removed when it is no longer needed.
 - `unused-protected-class-members` as an error: a protected member that neither its class nor a subclass uses is a finding. fallow does not report it by default.
+- `private-type-leaks` as an error: an exported signature must not name a type that its module does not export, because callers could not name it. The types of exported signatures belong to the API of the module (see [Code quality](development-guidelines.md#code-quality)), so fallow does not report them as unused types, even if no other file imports them yet. A type that no exported signature names and that no other file imports is still reported.
 
 The test helpers in `__tests__/test-utils/` are not used yet. The tests of version 3 will use them, so they have the comment `// fallow-ignore-file unused-file` with this reason. Once a test imports a helper, the comment becomes stale and has to be removed.
 
@@ -329,9 +346,11 @@ Dependabot checks the npm dependencies and the GitHub Actions daily.[^dependabot
 
 [^node-version]: Node.js version script
 
-[^node-releases]: Node.js release data
+[^node-releases]: Node.js release lines
 
-[^compiler-target]: ECMAScript edition per Node.js version
+[^release-data]: Downloads of the Node.js release data and the ECMAScript editions
+
+[^project-files]: Values of the project that follow from the Node.js version
 
 [^eslint]: ESLint configuration
 

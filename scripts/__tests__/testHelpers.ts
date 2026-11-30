@@ -104,12 +104,13 @@ export const TYPES_NODE = ["20.19.1", "22.10.10", "22.12.0", "22.13.17", "24.0.4
  * Answers the lookups of the scripts with the data above.
  *
  * @param missing - URLs to answer with HTTP 404 instead
+ * @param typesNode - The published versions of `@types/node`
  */
-export function stubNodeData(missing: string[] = []): void {
+export function stubNodeData(missing: string[] = [], typesNode: readonly string[] = TYPES_NODE): void {
   const bodies: Record<string, object> = {
     [URLS.schedule]: SCHEDULE,
     [URLS.index]: [...RELEASES].reverse().map((v) => ({ version: `v${v}` })),
-    [URLS.typesNode]: { versions: Object.fromEntries(TYPES_NODE.map((v) => [v, {}])) },
+    [URLS.typesNode]: { versions: Object.fromEntries(typesNode.map((v) => [v, {}])) },
     [URLS.base(22)]: base(22),
     [URLS.base(24)]: base(24),
     [URLS.base(26)]: base(26),
