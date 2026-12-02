@@ -1,4 +1,4 @@
-// fallow-ignore-file unused-file -- the tests of version 3 will use it; remove this comment when one does
+// fallow-ignore-file unused-export -- the tests of later parts of version 3 use these helpers; remove this comment when they do
 
 /**
  * Custom assertion utilities for tests.

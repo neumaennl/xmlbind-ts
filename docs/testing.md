@@ -4,7 +4,7 @@ title: Testing
 description: How xmlbind-ts is tested - running the tests, where the tests are, the two Vitest projects for legacy and Stage 3 decorators, the test utilities and resources, the kinds of tests, coverage, CI, and what the tests do not cover.
 tags: [testing, vitest, decorators, coverage, ci, layout]
 status: draft
-generated: { by: human:neumaennl, at: 2026-11-30T13:41:52Z }
+generated: { by: human:neumaennl, at: 2026-12-01T07:05:13Z }
 sources:
   - id: manifest
     resource: ../package.json
@@ -34,16 +34,16 @@ sources:
 
 # Purpose
 
-This document describes how xmlbind-ts and its scripts are tested, and what the tests do not cover. Version 3 is reimplemented in parts ([ADR 001](architecture/001-reimplementation.md)); each part writes the tests of the behavior it implements and adds them here. Until then, only the scripts have tests. The rules for writing tests are in the [development guidelines](development-guidelines.md#tests).
+This document describes how xmlbind-ts and its scripts are tested, and what the tests do not cover. Version 3 is reimplemented in parts ([ADR 001](architecture/001-reimplementation.md)); each part writes the tests of the behavior it implements and adds them here. The rules for writing tests are in the [development guidelines](development-guidelines.md#tests).
 
 # Running the tests
 
-| Command                                       | What it does                                                                         |
-| --------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `npm test`                                    | builds the library and type-checks the scripts (`pretest`), then runs all tests once |
-| `npm test -- --coverage`                      | the same, with a coverage report; fails if the coverage is below the thresholds      |
-| `npx vitest run scripts/node-version.test.ts` | runs one test file, without `pretest`                                                |
-| `npx vitest`                                  | runs the tests in watch mode                                                         |
+| Command                                       | What it does                                                                                       |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `npm test`                                    | builds the library and type-checks the scripts and the tests (`pretest`), then runs all tests once |
+| `npm test -- --coverage`                      | the same, with a coverage report; fails if the coverage is below the thresholds                    |
+| `npx vitest run scripts/node-version.test.ts` | runs one test file, without `pretest`                                                              |
+| `npx vitest`                                  | runs the tests in watch mode                                                                       |
 
 The scripts are defined in `package.json`.[^manifest] The tests import the library from `src/`, not from `dist/`.
 
@@ -84,7 +84,7 @@ The configuration defines two projects, which run the same test files:[^vitest-c
 
 Every behavior that depends on decorators is therefore tested in both modes, because both kinds stay supported ([ADR 001](architecture/001-reimplementation.md#principles)). The `stage3-decorators` project leaves out the tests of the scripts, which use no decorators.
 
-Both projects compile TypeScript with their own plugin, which calls `ts.transpileModule` for each file with the target of `tsconfig.target.json` (see [Build and release](build-and-release.md#typescript-configurations)) and the decorator options of the project.[^compiler-target] Vite's own compiler, Oxc, is switched off (`oxc: false`), because it does not lower Stage 3 decorators. The plugin only removes types; it does not type-check.
+Both projects compile TypeScript with their own plugin, which calls `ts.transpileModule` for each file with the target of `tsconfig.target.json` (see [Build and release](build-and-release.md#typescript-configurations)) and the decorator options of the project.[^compiler-target] Vite's own compiler, Oxc, is switched off (`oxc: false`), because it does not lower Stage 3 decorators. The plugin only removes types; it does not type-check (see [Type checks](#type-checks)).
 
 Further settings:
 
@@ -93,19 +93,23 @@ Further settings:
 - `globals: true` makes `describe`, `test`, `expect` and `vi` available without imports, and `restoreMocks: true` restores mocks after each test.
 - Besides the console output, the results are written to `test-results/vitest-junit.xml` and `test-results/vitest-results.json`.
 
-`__tests__/test-utils/decorator-mode.ts` exports the mode of the current project (`decoratorMode`, `emitsDecoratorMetadata`), so that a test can expect what the mode can deliver, for example types from `design:type` only with legacy decorators. `detectDecoratorMode()` checks how a file was actually compiled, so that a test can verify that each project compiles in its mode.[^decorator-mode]
+`__tests__/test-utils/decorator-mode.ts` exports the mode of the current project (`decoratorMode`), so that a test can check what differs between the modes. For example, TypeScript creates the metadata object of a class itself only for Stage 3 decorators; for legacy decorators, xmlbind-ts creates it. `detectDecoratorMode()` checks how a file was actually compiled; its test verifies that each project compiles in its mode.[^decorator-mode]
+
+# Type checks
+
+`npm run typecheck`, which `npm test` runs first, type-checks `src/` and `__tests__/` twice: with legacy decorators (`tsconfig.test.json`) and with Stage 3 decorators (`tsconfig.test-stage3.json`).[^manifest] The types of the decorators make the compiler check how a decorator is used, for example that `@XmlAttribute()` is on a string field ([ADR 003](architecture/003-decorators-and-metadata.md)). A test of such a check declares the wrong use with a `// @ts-expect-error` comment that gives the reason. The comment fails the type check if the compiler does not report the error, in either mode. Some errors are reported in one mode only; such a case is tested at runtime instead.
 
 # Utilities and resources
 
-`__tests__/test-utils/index.ts` exports the helpers for the tests of the library. No test of version 3 uses them yet; until one does, fallow is told not to report them (see [Unused code](build-and-release.md#unused-code)).[^test-utils]
+`__tests__/test-utils/index.ts` exports the helpers for the tests of the library. Some of them are not used yet; until they are, fallow is told not to report them (see [Unused code](build-and-release.md#unused-code)).[^test-utils]
 
-| Helper                                                             | Purpose                                                                                                                                                                                              |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `withTmpDir(callback)`                                             | runs the callback with a new temporary folder and deletes it afterwards; returns a promise, which the test must await; ESLint reports a call without `await` (see [Lint](build-and-release.md#lint)) |
-| `compilerTarget()`                                                 | returns `target` and `lib` of `tsconfig.target.json`, for the projects that tests compile with `tsc`                                                                                                 |
-| `expectStringsOnSameLine(line, strings)`                           | checks that strings occur on one line in this order                                                                                                                                                  |
-| `expectStringsOnConsecutiveLines(text, strings)`                   | checks that strings occur on successive lines in this order                                                                                                                                          |
-| `decoratorMode`, `emitsDecoratorMetadata`, `detectDecoratorMode()` | see [Two Vitest projects](#two-vitest-projects)                                                                                                                                                      |
+| Helper                                           | Purpose                                                                                                                                                                                              |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `withTmpDir(callback)`                           | runs the callback with a new temporary folder and deletes it afterwards; returns a promise, which the test must await; ESLint reports a call without `await` (see [Lint](build-and-release.md#lint)) |
+| `compilerTarget()`                               | returns `target` and `lib` of `tsconfig.target.json`, for the projects that tests compile with `tsc`                                                                                                 |
+| `expectStringsOnSameLine(line, strings)`         | checks that strings occur on one line in this order                                                                                                                                                  |
+| `expectStringsOnConsecutiveLines(text, strings)` | checks that strings occur on successive lines in this order                                                                                                                                          |
+| `decoratorMode`, `detectDecoratorMode()`         | see [Two Vitest projects](#two-vitest-projects)                                                                                                                                                      |
 
 The names of assertion helpers start with `expect`. The ESLint rule `vitest/expect-expect` counts calls of such functions as assertions, so tests that use only them are not reported as tests without an assertion.[^eslint]
 
@@ -147,7 +151,6 @@ CI runs the tests with coverage on every push to `main` or `reimplementation` an
 
 # What the tests do not cover
 
-- **Type errors in tests.** The plugin removes types without checking them, `pretest` type-checks only the scripts, and nothing runs `tsconfig.test.json` (see [Tests are not type-checked](known-issues.md#tests-are-not-type-checked)).
 - **Round trips of real documents.** There is no corpus of real-world documents whose round trip is compared with the source (see [Round trips are not tested with real documents](known-issues.md#round-trips-are-not-tested-with-real-documents)).
 
 [^manifest]: Package manifest (test scripts)

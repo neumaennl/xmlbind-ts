@@ -6,6 +6,8 @@
     "rootDir": ".",
     "composite": true,
     "noEmit": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
     "types": ["node", "vitest/globals"]
   }
 }

@@ -27,7 +27,7 @@
   },
   "scripts": {
     "build": "tsc --project tsconfig.build.json",
-    "typecheck": "tsc --project tsconfig.scripts.json",
+    "typecheck": "concurrently --group --names scripts,legacy,stage3 \"tsc --project tsconfig.scripts.json\" \"tsc --project tsconfig.test.json\" \"tsc --project tsconfig.test-stage3.json\"",
     "pretest": "npm run build && npm run typecheck",
     "test": "vitest run",
     "lint": "concurrently --group --names eslint,fallow-dupes,fallow,fallow-production,anonymous-types,prettier \"eslint .\" \"fallow dupes --no-cache --fail-on-issues\" \"fallow dead-code --no-cache --fail-on-issues\" \"fallow dead-code --production --no-cache --fail-on-issues\" \"node scripts/check-anonymous-types.ts\" \"prettier --check .\"",

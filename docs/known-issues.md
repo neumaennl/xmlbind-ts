@@ -4,7 +4,7 @@ title: Known issues
 description: Problems found in the library, the generator and the project setup that are not fixed yet, with links to GitHub issues where they exist.
 tags: [known-issues, maintenance, technical-debt]
 status: draft
-generated: { by: human:neumaennl, at: 2026-11-27T11:04:48Z }
+generated: { by: human:neumaennl, at: 2026-12-01T07:05:13Z }
 sources:
   - id: registry
     resource: https://github.com/neumaennl/xmlbind-ts/blob/2.4.0/src/metadata/MetadataRegistry.ts
@@ -81,9 +81,9 @@ sources:
   - id: eslint
     resource: ../eslint.config.mjs
     title: ESLint configuration
-  - id: vitest-config
-    resource: ../vitest.config.ts
-    title: Vitest configuration
+  - id: upstream-tests
+    resource: ../__tests__/upstream-behavior.test.ts
+    title: Tests of the behavior of dependencies
   - id: gen-base-attributes
     resource: https://github.com/neumaennl/xmlbind-ts/blob/2.4.0/src/xsd/tsgen/base-attribute-helpers.ts
     title: Attributes of base types
@@ -452,6 +452,14 @@ Effort:
 - **Description:** `README.md` names enums as possible values of the `type` option of `@XmlElement`, and its example of generated code shows `{ type: ColorType }`; `@XmlAttribute` accepts them as well. `resolveType()` returns `undefined` for anything that is not a function, and `unmarshal()` passes every type through it, so an enum object is treated like no type. The branch of `castValue()` that maps enum keys to values is therefore never reached from `unmarshal()`.[^type-resolution]
 - **GitHub issue:** none
 
+## Classes in an import cycle need a type alias with `emitDecoratorMetadata`
+
+- **Location:** the declarations of fields whose class is in the same import cycle as their own class: in generated classes and in hand-written ones
+- **Severity:** Low
+- **Effort:** S
+- **Description:** With legacy decorators and `emitDecoratorMetadata`, the compiler emits a reference to the class of each decorated field. In an import cycle, the class may not exist yet when the reference runs, and loading the module throws a `ReferenceError`. TypeScript treats this as a design limitation ([microsoft/TypeScript#27519](https://github.com/microsoft/TypeScript/issues/27519)); emitting a function instead of the class is an open suggestion ([microsoft/TypeScript#19563](https://github.com/microsoft/TypeScript/issues/19563)). The workaround declares such a field with a local type alias of the class, for which the compiler emits `Object` ([ADR 003](architecture/003-decorators-and-metadata.md#classes-that-refer-to-each-other)).[^upstream-tests] When TypeScript emits functions, remove the type aliases, the part of the generator that writes them, this entry and the tests in `__tests__/upstream-behavior.test.ts`, which then fail.
+- **GitHub issue:** none
+
 ## The `nillable` option has no effect
 
 - **Location:** `src/decorators/XmlElement.ts`, `src/marshalling/unmarshal.ts`, `src/marshalling/marshal.ts`
@@ -600,14 +608,6 @@ Effort:
 
 # Tests
 
-## Tests are not type-checked
-
-- **Location:** `package.json` (`pretest`), `tsconfig.test.json`, `vitest.config.ts`
-- **Severity:** Low
-- **Effort:** S
-- **Description:** Vitest compiles the tests with `ts.transpileModule`, which removes types without checking them, and `pretest` type-checks only the build and the scripts. `tsconfig.test.json` covers `src/` and `__tests__/`, but no script and no CI step runs it, so type errors in tests go unnoticed. It passes today.[^vitest-config] Adding it to `npm run typecheck` would catch them.
-- **GitHub issue:** none
-
 ## Some test files are named after issues and scatter features
 
 - **Location:** `__tests__/issue-261-array-single-occurrence.test.ts`, `__tests__/issue-schema-unmarshal.test.ts`, `__tests__/issue-weather-schema.test.ts`, `__tests__/manual-verification-undefined-types.test.ts`, `__tests__/unmarshal-undefined-type.test.ts`, `__tests__/circular-dependency-reproduction.test.ts`, `__tests__/circular-dependencies-unmarshal.test.ts`
@@ -692,10 +692,10 @@ Effort:
 
 [^eslint]: ESLint configuration
 
-[^vitest-config]: Vitest configuration
-
 [^gen-base-attributes]: Attributes of base types
 
 [^gen-restriction]: Attributes of restricted types
 
 [^gen-attributes]: Attributes
+
+[^upstream-tests]: Tests of the behavior of dependencies

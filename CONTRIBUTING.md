@@ -16,7 +16,7 @@ No token is needed: all dependencies come from the npm registry.
 
 | Command                 | What it does                                                                                                               |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`              | builds the library, type-checks the scripts and runs all tests                                                             |
+| `npm test`              | builds the library, type-checks the scripts and the tests, and runs all tests                                              |
 | `npx vitest run <file>` | runs one test file                                                                                                         |
 | `npm run lint`          | runs ESLint and the checks for duplicated and unused code and for the formatting; `npm run lint:fix` fixes what ESLint can |
 | `npm run format`        | formats all files with Prettier                                                                                            |

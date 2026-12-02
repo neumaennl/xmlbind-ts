@@ -1,5 +1,3 @@
-// fallow-ignore-file unused-file -- the tests of version 3 will use it; remove this comment when one does
-
 import { inject } from "vitest";
 
 export type DecoratorMode = "legacy" | "stage3";
@@ -14,12 +12,6 @@ declare module "vitest" {
  * The decorator mode of the current Vitest project (see `vitest.config.ts`).
  */
 export const decoratorMode: DecoratorMode = inject("decoratorMode");
-
-/**
- * Whether the compiler emits `design:type` metadata, which only happens with
- * legacy decorators and `emitDecoratorMetadata`.
- */
-export const emitsDecoratorMetadata = decoratorMode === "legacy";
 
 /**
  * Detects how decorators were actually compiled, by checking whether a field

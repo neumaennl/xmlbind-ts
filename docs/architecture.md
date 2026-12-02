@@ -1,11 +1,17 @@
 ---
 type: Architecture
 title: Architecture
-description: What xmlbind-ts is responsible for and what belongs to the application, while version 3 is reimplemented.
+description: What xmlbind-ts is responsible for and what belongs to the application, and the structure of the code of version 3 so far.
 tags: [architecture, scope]
 status: draft
-generated: { by: human:neumaennl, at: 2026-11-13T12:50:20Z }
-sources: []
+generated: { by: human:neumaennl, at: 2026-12-02T07:21:01Z }
+sources:
+  - id: entry
+    resource: ../src/index.ts
+    title: Package entry point
+  - id: metadata
+    resource: ../src/metadata/
+    title: Metadata modules
 ---
 
 # Purpose
@@ -31,3 +37,17 @@ xmlbind-ts is responsible for what every application that binds XML needs, whate
 | Which schema the classes are generated from, and keeping them up to date                                                                                                                                                | Application | Only the application knows its format.                   |
 
 The generator reads a schema to write classes. The runtime library knows the lexical spaces of the built-in types of XSD and the attributes of the namespace `xsi`, but does not load a schema to bind a document (see [ADR 001](architecture/001-reimplementation.md#principles)). The classes the generator writes are ordinary decorated classes.
+
+# Structure of the code
+
+So far, version 3 records the mapping of classes to XML. Reading and writing XML follow in later parts.
+
+- **Decorators** (`src/decorators/`) record what they say about a field or a class in the decorator metadata object of the class.
+- **The metadata** (`src/metadata/`) keeps these records, and `getMapping()` resolves the records of a class and its base classes into one checked mapping.[^metadata]
+- **The public API** (`src/index.ts`) consists of the decorators, their options, `getMapping()` and the types of the mapping.[^entry]
+
+The decorators depend on the metadata, never the other way round. [Decorators](decorators.md) describes them, and [ADR 003](architecture/003-decorators-and-metadata.md) explains the design.
+
+[^entry]: Package entry point
+
+[^metadata]: Metadata modules

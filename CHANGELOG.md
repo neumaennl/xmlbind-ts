@@ -2,9 +2,22 @@
 
 ## Unreleased (since 2.4.0)
 
+### Added
+
+- The decorators of version 3: `@XmlRoot`, `@XmlType`, `@XmlRestriction`, `@XmlElement`, `@XmlAttribute`, `@XmlText`, `@XmlAnyElement` and `@XmlAnyAttribute`, for legacy and Stage 3 decorators ([#302](https://github.com/neumaennl/xmlbind-ts/issues/302)). Compared with 2.x:
+  - Every field states its type in its decorator; the declared type (`design:type`) is not read, and `reflect-metadata` is not needed. A class is given as a function, `type: () => Item`.
+  - The compiler checks that the type of a field fits its decorator, that `null` is allowed only for nillable elements, and that array fields are not optional.
+  - `@XmlType` sets separate default namespaces for elements and attributes. A field without a namespace and without a default has no namespace.
+  - `@XmlRoot` needs a name and can be used several times on a class.
+  - `@XmlRestriction` maps an XSD restriction as a subclass of its base.
+  - The decorators check that names are valid XML names.
+  - Stage 3 decorators need TypeScript 5.2 or later.
+- `getMapping()` returns the checked, frozen mapping of a class, with its inherited fields. Its types are exported.
+
 ### Removed
 
-- The implementation of 2.x: the decorators, `marshal()`, `unmarshal()`, the metadata registry, `generateFromXsd()` and the command `xsd2ts`, with all runtime dependencies. Version 3 reimplements xmlbind-ts in parts ([#299](https://github.com/neumaennl/xmlbind-ts/issues/299)); until then, the package exports nothing.
+- `@XmlEnum`, the option `allowStringFallback`, `allMeta()`, and the class name as the default name of the root element.
+- The implementation of 2.x: the decorators, `marshal()`, `unmarshal()`, the metadata registry, `generateFromXsd()` and the command `xsd2ts`, with all runtime dependencies. Version 3 reimplements xmlbind-ts in parts ([#299](https://github.com/neumaennl/xmlbind-ts/issues/299)); each part adds its API as it is done.
 
 ## 2.4.0 (2026-11-12)
 

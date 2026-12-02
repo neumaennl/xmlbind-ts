@@ -4,7 +4,7 @@ title: Build and release
 description: How the package is built, linted, packaged and published - the npm scripts, the TypeScript configurations, the module format and the package contents, GitHub Packages, the Node.js version and its scripts, the structure of the scripts, CI, Dependabot, and the changelog.
 tags: [build, npm, packaging, github-packages, node-version, ci, dependabot]
 status: draft
-generated: { by: human:neumaennl, at: 2026-11-30T13:41:52Z }
+generated: { by: human:neumaennl, at: 2026-12-01T07:05:13Z }
 sources:
   - id: manifest
     resource: ../package.json
@@ -71,30 +71,31 @@ This document describes how the package is built, checked, packaged and publishe
 
 # npm scripts
 
-| Script                | What it does                                                                                         |
-| --------------------- | ---------------------------------------------------------------------------------------------------- |
-| `npm run build`       | compiles `src/` to `dist/` with `tsconfig.build.json`                                                |
-| `npm run typecheck`   | type-checks `scripts/` with `tsconfig.scripts.json`                                                  |
-| `npm test`            | runs `build` and `typecheck` (`pretest`), then Vitest                                                |
-| `npm run lint`        | runs ESLint, fallow, the check of anonymous types and the check of the formatting, see [Lint](#lint) |
-| `npm run lint:fix`    | runs ESLint and fixes what it can fix                                                                |
-| `npm run format`      | formats all files with Prettier, see [Formatting](#formatting)                                       |
-| `npm run node:check`  | checks the Node.js version, see [Node.js version](#nodejs-version)                                   |
-| `npm run node:update` | changes the Node.js version, see [Node.js version](#nodejs-version)                                  |
+| Script                | What it does                                                                                                                                                                      |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run build`       | compiles `src/` to `dist/` with `tsconfig.build.json`                                                                                                                             |
+| `npm run typecheck`   | type-checks `scripts/` with `tsconfig.scripts.json`, and `src/` and `__tests__/` with `tsconfig.test.json` and `tsconfig.test-stage3.json`; the three checks run at the same time |
+| `npm test`            | runs `build` and `typecheck` (`pretest`), then Vitest                                                                                                                             |
+| `npm run lint`        | runs ESLint, fallow, the check of anonymous types and the check of the formatting, see [Lint](#lint)                                                                              |
+| `npm run lint:fix`    | runs ESLint and fixes what it can fix                                                                                                                                             |
+| `npm run format`      | formats all files with Prettier, see [Formatting](#formatting)                                                                                                                    |
+| `npm run node:check`  | checks the Node.js version, see [Node.js version](#nodejs-version)                                                                                                                |
+| `npm run node:update` | changes the Node.js version, see [Node.js version](#nodejs-version)                                                                                                               |
 
 `prepare` runs `build`, so npm builds the package on `npm install` in a checkout and before `npm pack` and `npm publish`.[^manifest]
 
 # TypeScript configurations
 
-| File                    | Covers                    | Purpose                                                                                                                                                                       |
-| ----------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tsconfig.target.json`  | —                         | the ECMAScript edition of the supported Node.js version as `target` and `lib`; the build and the scripts extend it                                                            |
-| `tsconfig.build.json`   | `src/` without test files | the build: `NodeNext` modules, `strict`, `noUncheckedIndexedAccess`, unreachable code as an error, declarations, output in `dist/`                                            |
-| `tsconfig.test.json`    | `src/`, `__tests__/`      | type-checking the tests in an editor; extends the build configuration, but includes the test files in `src/`, and emits nothing                                               |
-| `tsconfig.scripts.json` | `scripts/`                | type-checking the scripts, which Node.js runs directly as TypeScript; `strict`, `noUncheckedIndexedAccess`, unreachable code as an error, and only erasable syntax is allowed |
-| `tsconfig.json`         | —                         | references the build, test and scripts configurations, for editors and `tsc --build`                                                                                          |
+| File                        | Covers                    | Purpose                                                                                                                                                                                                                                                |
+| --------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tsconfig.target.json`      | —                         | the ECMAScript edition of the supported Node.js version as `target` and `lib`; the build and the scripts extend it                                                                                                                                     |
+| `tsconfig.build.json`       | `src/` without test files | the build: `NodeNext` modules, `strict`, `noUncheckedIndexedAccess`, unreachable code as an error, declarations, output in `dist/`                                                                                                                     |
+| `tsconfig.test.json`        | `src/`, `__tests__/`      | type-checking the library and its tests with legacy decorators (`experimentalDecorators`, `emitDecoratorMetadata`), in `npm run typecheck` and in an editor; extends the build configuration, but includes the test files in `src/`, and emits nothing |
+| `tsconfig.test-stage3.json` | `src/`, `__tests__/`      | type-checking the same files with Stage 3 decorators, in `npm run typecheck`; extends `tsconfig.test.json`                                                                                                                                             |
+| `tsconfig.scripts.json`     | `scripts/`                | type-checking the scripts, which Node.js runs directly as TypeScript; `strict`, `noUncheckedIndexedAccess`, unreachable code as an error, and only erasable syntax is allowed                                                                          |
+| `tsconfig.json`             | —                         | references the build, test and scripts configurations, for editors and `tsc --build`                                                                                                                                                                   |
 
-The build configuration enables `experimentalDecorators` and `emitDecoratorMetadata`, but the library itself declares no decorated classes, so these options do not affect the output.[^tsconfig-build] Which decorators an application uses depends on its own configuration; both kinds are supported ([ADR 001](architecture/001-reimplementation.md#principles)). No script or CI step uses `tsconfig.test.json` (see [Tests are not type-checked](known-issues.md#tests-are-not-type-checked)).[^tsconfig-test]
+The build configuration sets no decorator options: the library defines decorators, but declares no decorated classes. Which kind of decorators an application uses depends on its own configuration; both kinds are supported ([ADR 003](architecture/003-decorators-and-metadata.md)).[^tsconfig-build] The tests are type-checked once per kind, because the types of the decorators make the compiler report some errors, such as a decorator on a field of the wrong type (see [Testing](testing.md#type-checks)).[^tsconfig-test] Editors and ESLint use `tsconfig.test.json`, because `tsconfig.json` references only that one.
 
 `tsconfig.target.json` contains only `target` and `lib`, both set to the ECMAScript edition of the supported Node.js version, for example `ES2024` for Node.js 24.[^tsconfig-target] The edition is the `target` of the [`@tsconfig/bases`](https://github.com/tsconfig/bases) configuration for that version. Its `ESNext.*` libraries are left out, because their content changes with every TypeScript release, and so are its other options, such as `module` and `strict`, because they change between Node.js versions and the project sets its own. The build and the scripts extend the file, the Vitest plugin compiles the tests with its target (see [Testing](testing.md#two-vitest-projects)), and the tests that compile generated classes use its target and libraries. The code therefore uses only syntax and library features that the oldest supported Node.js version has, and `dist/` needs no newer runtime than `engines.node` declares. `npm run node:update` writes the file and `npm run node:check` checks it (see [Node.js version](#nodejs-version)).
 
@@ -192,6 +193,7 @@ The project's own settings:
   - `prefer-regexp-exec`: a regular expression is applied with `re.exec(text)`, not `text.match(re)`. What `match` returns depends on the flag `g`: without it, the first match with its groups, like `exec`; with it, all matches without groups. `exec` always returns the same kind of result, so adding `g` later cannot change it silently;
   - `array-type` with `array-simple`: `T[]` for simple element types, `Array<…>` and `ReadonlyArray<…>` for complex ones, which would need parentheses otherwise (`Array<keyof T>` instead of `(keyof T)[]`);
   - `consistent-type-definitions`: object types are declared as `interface`; `type` stays for unions, mapped and conditional types. Both describe object shapes alike, but interfaces can be extended with `extends`, and two interfaces of the same name merge instead of failing;
+- in the tests, classes need no TSDoc comment and may be empty or have only static members (`@typescript-eslint/no-extraneous-class` is off): they are fixtures, such as a class with one decorated field, and the title of the test says what they are for; functions and methods in tests still need their comments;
 - in the tests, `@typescript-eslint/no-empty-function` allows empty arrow functions, such as empty mock implementations, and test files may use non-null assertions (`items[0]!`), as the [development guidelines](development-guidelines.md#typescript) say; the helpers of the tests check their values like other code;
 - `vitest/expect-expect` counts calls of functions whose names start with `expect` as assertions, so tests that only use assertion helpers are not reported;
 - `vitest/valid-expect` allows a message as second argument of `expect()`, which Vitest supports;
@@ -254,7 +256,7 @@ Both runs use `--fail-on-issues`, so every finding fails the run, also the kinds
 - `unused-protected-class-members` as an error: a protected member that neither its class nor a subclass uses is a finding. fallow does not report it by default.
 - `private-type-leaks` as an error: an exported signature must not name a type that its module does not export, because callers could not name it. The types of exported signatures belong to the API of the module (see [Code quality](development-guidelines.md#code-quality)), so fallow does not report them as unused types, even if no other file imports them yet. A type that no exported signature names and that no other file imports is still reported.
 
-The test helpers in `__tests__/test-utils/` are not used yet. The tests of version 3 will use them, so they have the comment `// fallow-ignore-file unused-file` with this reason. Once a test imports a helper, the comment becomes stale and has to be removed.
+Some test helpers in `__tests__/test-utils/` are not used yet. The tests of later parts of version 3 will use them, so their files have the comment `// fallow-ignore-file unused-export` (and `unused-type` in `index.ts`) with this reason. Once the tests use all helpers of a file, the comment becomes stale and has to be removed.
 
 Its limits:
 

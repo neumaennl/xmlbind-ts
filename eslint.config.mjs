@@ -242,6 +242,23 @@ export default defineConfig([
       // tests; it accepts mock functions, which don't depend on this.
       "@typescript-eslint/unbound-method": "off",
       "vitest/unbound-method": "error",
+      // Classes in tests are fixtures, such as a class with one decorated field or an empty
+      // class without decorators; the title of the test says what they are for. Functions and
+      // methods still need their TSDoc comments.
+      "jsdoc/require-jsdoc": [
+        "error",
+        {
+          publicOnly: false,
+          require: {
+            ArrowFunctionExpression: false,
+            ClassDeclaration: false,
+            FunctionDeclaration: true,
+            FunctionExpression: false,
+            MethodDefinition: true,
+          },
+        },
+      ],
+      "@typescript-eslint/no-extraneous-class": "off",
     },
   },
   // Size limits and non-null assertions of test files (see "Code size" in

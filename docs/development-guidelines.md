@@ -4,7 +4,7 @@ title: Development guidelines
 description: Rules for everyone who changes the library or the generator - code size, code quality, formatting and ESLint, TypeScript, the Node version, TSDoc, tests, documentation and the knowledge bundle, what to check before committing, and commits.
 tags: [guidelines, conventions, code-quality, typescript, documentation, workflow]
 status: draft
-generated: { by: human:neumaennl, at: 2026-11-30T13:41:52Z }
+generated: { by: human:neumaennl, at: 2026-12-01T07:05:13Z }
 sources:
   - id: manifest
     resource: ../package.json
@@ -73,7 +73,7 @@ One Node.js major version is used for `engines.node`, `@types/node` and `.nvmrc`
 
 # TSDoc
 
-Every function, method and class has an up-to-date TSDoc comment: what it does, each parameter with `@param name - description`, the return value with `@returns` (functions without a return value have none), and the errors it throws with `@throws An {@link Error} if …`. Complex functions also get an `@example`.
+Every function, method and class has an up-to-date TSDoc comment: what it does, each parameter with `@param name - description`, the return value with `@returns` (functions without a return value have none), and the errors it throws with `@throws An {@link Error} if …`. Complex functions also get an `@example`. Classes in tests are the exception: they are fixtures, and the title of the test says what they are for.
 
 ```typescript
 /**
