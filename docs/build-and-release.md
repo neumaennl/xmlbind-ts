@@ -1,10 +1,10 @@
 ---
 type: Build
 title: Build and release
-description: How the package is built, linted, packaged and published - the npm scripts, the TypeScript configurations, the module format and the package contents, GitHub Packages, the Node.js version and its scripts, the structure of the scripts, CI, Dependabot, and the changelog.
-tags: [build, npm, packaging, github-packages, node-version, ci, dependabot]
+description: How the package is built, linted, packaged and published - the npm scripts, the TypeScript configurations, the module format and the package contents, GitHub Packages, the Node.js version and its scripts, the structure of the scripts, CI, code scanning with CodeQL, Dependabot, and the changelog.
+tags: [build, npm, packaging, github-packages, node-version, ci, codeql, dependabot]
 status: draft
-generated: { by: human:neumaennl, at: 2026-12-02T09:21:43Z }
+generated: { by: human:neumaennl, at: 2026-12-02T10:02:10Z }
 sources:
   - id: manifest
     resource: ../package.json
@@ -60,6 +60,9 @@ sources:
   - id: ci
     resource: ../.github/workflows/ci.yml
     title: CI workflow
+  - id: codeql
+    resource: ../.github/workflows/codeql.yml
+    title: CodeQL workflow
   - id: dependabot
     resource: ../.github/dependabot.yml
     title: Dependabot configuration
@@ -330,6 +333,16 @@ Both jobs use the latest release of the major version in `.nvmrc` (`check-latest
 
 `npm test` builds again in `pretest`, although the step before has just built (see [CI builds twice](known-issues.md#ci-builds-twice)).
 
+# CodeQL
+
+The workflow `CodeQL` checks the code for security problems.[^codeql] It runs at the same times as CI: on pushes and pull requests to `main` and `reimplementation`, and weekly on Mondays at 06:00 UTC. The weekly run finds problems that new queries detect in code that has not changed.
+
+- It analyzes the TypeScript and JavaScript of the repository and the GitHub Actions workflows, each in its own job.
+- It reads the source without a build.
+- It uses the suite `security-extended`, which has more security queries than the default suite. The suite `security-and-quality` is not used, because ESLint and fallow check the quality of the code.
+
+The results are in the Security tab of the repository, under code scanning, and on pull requests. A workflow only runs on a branch that contains it, and the weekly run uses the workflow on `main`.
+
 # Dependabot
 
 Dependabot checks the npm dependencies and the GitHub Actions daily.[^dependabot] It groups the updates of ESLint, of Vite and of Vitest, each into one pull request, and ignores major updates of `@types/node`, which follow `engines.node` (see [Node.js version](#nodejs-version)). Its version updates go to `reimplementation`, where version 3 is developed; security updates always go to `main`. CI checks its pull requests like any other. An update of Prettier can change the formatting (see [Formatting](#formatting)).
@@ -373,6 +386,8 @@ Dependabot checks the npm dependencies and the GitHub Actions daily.[^dependabot
 [^vscode]: VS Code settings of the workspace
 
 [^ci]: CI workflow
+
+[^codeql]: CodeQL workflow
 
 [^dependabot]: Dependabot configuration
 

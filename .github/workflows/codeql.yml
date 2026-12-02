@@ -1,0 +1,48 @@
+name: CodeQL
+
+permissions:
+  contents: read
+
+on:
+  push:
+    # reimplementation: version 3 is developed there (docs/architecture/001-reimplementation.md).
+    branches: [main, reimplementation]
+  pull_request:
+    # reimplementation: also the pull requests of Dependabot, which target it.
+    branches: [main, reimplementation]
+  schedule:
+    # Weekly, so that new queries also check code that has not changed.
+    - cron: "0 6 * * 1"
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    permissions:
+      # To upload the results to code scanning.
+      security-events: write
+      contents: read
+      # To read the run of the workflow.
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # actions: the workflows in .github/workflows.
+        language: [javascript-typescript, actions]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          # Both languages are analyzed from the source, without a build.
+          build-mode: none
+          # More security queries than the default suite; the quality of the code is checked by ESLint and fallow.
+          queries: security-extended
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.language }}"

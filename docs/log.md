@@ -2,6 +2,8 @@
 
 ## 2026-12-02
 
+- **Update**: [Build and release](build-and-release.md#codeql) has a new section "CodeQL" for the workflow that checks the code and the workflows for security problems. Its description, here and in [the index](index.md), mentions it.
+
 - **Update**: [Testing](testing.md#corpus-of-real-documents) describes the corpus of real documents in `__tests__/corpus/`, and `XMLSchema.xsd` moved there from the test resources. The test of its round trips is still missing ([Round trips are not tested with real documents](known-issues.md#round-trips-are-not-tested-with-real-documents)). Git keeps the line endings of the corpus, and Prettier and fallow skip it ([Formatting](build-and-release.md#formatting), [Duplicated code](build-and-release.md#duplicated-code), [Unused code](build-and-release.md#unused-code)). The [development guidelines](development-guidelines.md#tests) say where real documents go.
 
 - **Update**: [ADR 001](architecture/001-reimplementation.md#parts-and-their-order): part 4, the round trips of real documents, is blocked by part 9b instead of part 2, because the round trip needs the binder and generated classes. Its corpus can be collected before.
