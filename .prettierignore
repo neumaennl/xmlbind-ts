@@ -2,3 +2,6 @@
 package-lock.json
 # Local drafts, excluded in .git/info/exclude, which Prettier does not read.
 .drafts/
+# The corpus of real documents is kept byte for byte.
+__tests__/corpus/**
+!__tests__/corpus/README.md

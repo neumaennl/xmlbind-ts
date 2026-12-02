@@ -3,6 +3,9 @@
   // installed fallow version. fallow itself ignores it. It matters because fallow only
   // warns about an unknown rule name and then ignores the rule.
   "$schema": "./node_modules/fallow/schema.json",
+  // The corpus of real documents is test data, not code. fallow would read its HTML and
+  // report the stylesheets it links as unresolved imports.
+  "ignorePatterns": ["__tests__/corpus/**"],
   "rules": {
     // An ignore comment must give its reason after "--".
     "require-suppression-reason": "error",

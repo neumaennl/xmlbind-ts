@@ -4,7 +4,7 @@ title: Known issues
 description: Problems found in the library, the generator and the project setup that are not fixed yet, with links to GitHub issues where they exist.
 tags: [known-issues, maintenance, technical-debt]
 status: draft
-generated: { by: human:neumaennl, at: 2026-12-01T07:05:13Z }
+generated: { by: human:neumaennl, at: 2026-12-02T09:21:43Z }
 sources:
   - id: registry
     resource: https://github.com/neumaennl/xmlbind-ts/blob/2.4.0/src/metadata/MetadataRegistry.ts
@@ -618,10 +618,13 @@ Effort:
 
 ## Round trips are not tested with real documents
 
-- **Location:** `__tests__/`
+- **Location:** `__tests__/corpus/`
 - **Severity:** Low
 - **Effort:** M
-- **Description:** The round-trip tests check selected features with small documents written for them. No test unmarshals and marshals real-world documents and compares the result with the source, so problems that only appear in their combination are found late: the reordering of elements in an `xs:sequence`, comments that were lost, and content that no field maps, such as `xs:assert` or a processing instruction, all showed up in round trips of real schemas. A corpus could start with `XMLSchema.xsd` itself and two schemas that combine these cases, and grow with documents such as the W3C XML Schema test suite, UBL and XHTML. The test compares source and result after removing insignificant differences, such as whitespace between elements and the order of attributes; documents that fail because of a known issue are marked as expected failures until it is fixed.
+- **Description:** In 2.x, the round-trip tests checked selected features with small documents written for them. Problems that only appear when features are combined were found late: the reordering of elements in an `xs:sequence`, comments that were lost, and content that no field maps, such as `xs:assert` or a processing instruction, all showed up in round trips of real schemas.
+  - Version 3 has a corpus of real documents in `__tests__/corpus/` (see [Testing](testing.md#corpus-of-real-documents)).
+  - The test that unmarshals and marshals each document is still missing. It needs `unmarshal()`, `marshal()` and classes generated for the documents.
+  - An unchanged document must come back with exactly its source text. Documents that fail because of a known issue are marked as expected failures until it is fixed.
 - **GitHub issue:** [#294](https://github.com/neumaennl/xmlbind-ts/issues/294)
 
 # Build and release

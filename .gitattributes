@@ -1,1 +1,4 @@
 * text=auto
+# The corpus of real documents is kept byte for byte, with its own line endings.
+__tests__/corpus/** -text
+__tests__/corpus/README.md text

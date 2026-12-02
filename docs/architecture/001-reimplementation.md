@@ -3,9 +3,8 @@ type: Architecture Decision Record
 title: "ADR 001: Reimplementation of xmlbind-ts as version 3"
 description: The decision to replace 2.x by a reimplementation as version 3.0.0 instead of fixing its known issues one by one, with the principles that version 3 follows, its parts and their order, how the branch starts, and the rejected alternatives.
 tags: [adr, architecture, reimplementation, roadmap, round-trip]
-status: stable
-generated: { by: human:neumaennl, at: 2026-11-13T13:07:55Z }
-verified: { by: human:neumaennl, at: 2026-11-13T13:07:55Z }
+status: draft
+generated: { by: human:neumaennl, at: 2026-12-02T08:50:10Z }
 sources:
   - id: issue-299
     resource: https://github.com/neumaennl/xmlbind-ts/issues/299
@@ -24,7 +23,7 @@ sources:
 # ADR 001: Reimplementation of xmlbind-ts as version 3
 
 **Status:** Accepted  
-**Date:** 2026-11-13  
+**Date:** 2026-12-02  
 **Issue:** [#300](https://github.com/neumaennl/xmlbind-ts/issues/300)
 
 ## Context
@@ -106,14 +105,13 @@ The work is done in parts. Each part is a sub-issue of #299 and records its deci
 | 11. Documentation and known issues  | [#309](https://github.com/neumaennl/xmlbind-ts/issues/309)                                                             | –                                                                                                                      |
 | 12. Release 3.0.0                   | [#310](https://github.com/neumaennl/xmlbind-ts/issues/310)                                                             | –                                                                                                                      |
 
-A part starts when the parts it is blocked by are done. Parts without a path between them can run at the same time. Part 3 is blocked by no other part. Part 11 is blocked by parts 1 to 10 and checks that every known issue of 2.4.0 is handled.
+A part starts when the parts it is blocked by are done. Parts without a path between them can run at the same time. Part 3 is blocked by no other part. Part 4 is blocked by part 9b: the round trip of a real document needs the binder and classes generated for the document. Its corpus can be collected before. Part 11 is blocked by parts 1 to 10 and checks that every known issue of 2.4.0 is handled.
 
 ```mermaid
 flowchart LR
   P1["1 Overall design"] --> P2["2 XML library"]
   P1 --> P5["5 Decorators"]
   P1 --> P9a["9a Component model"]
-  P2 --> P4["4 Real documents"]
   P2 --> P6["6 Binder"]
   P5 --> P6
   P6 --> P7["7 Values"]
@@ -123,10 +121,11 @@ flowchart LR
   P7 --> P9b
   P8 --> P9b
   P6 --> P10["10 Packaging"]
+  P9b --> P4["4 Real documents"]
   P9b --> P10
   P10 --> P11["11 Docs and known issues"]
   P3["3 Checks"] -------> P11
-  P4 -----> P11
+  P4 --> P11
   P11 --> P12["12 Release"]
 ```
 

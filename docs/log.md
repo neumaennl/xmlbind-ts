@@ -2,6 +2,10 @@
 
 ## 2026-12-02
 
+- **Update**: [Testing](testing.md#corpus-of-real-documents) describes the corpus of real documents in `__tests__/corpus/`, and `XMLSchema.xsd` moved there from the test resources. The test of its round trips is still missing ([Round trips are not tested with real documents](known-issues.md#round-trips-are-not-tested-with-real-documents)). Git keeps the line endings of the corpus, and Prettier and fallow skip it ([Formatting](build-and-release.md#formatting), [Duplicated code](build-and-release.md#duplicated-code), [Unused code](build-and-release.md#unused-code)). The [development guidelines](development-guidelines.md#tests) say where real documents go.
+
+- **Update**: [ADR 001](architecture/001-reimplementation.md#parts-and-their-order): part 4, the round trips of real documents, is blocked by part 9b instead of part 2, because the round trip needs the binder and generated classes. Its corpus can be collected before.
+
 - **Creation**: [Decorators](decorators.md) describes the decorators of version 3: what each one means, names and namespaces, field types and the checks of the compiler, inheritance and restrictions, classes that refer to each other, reading the mapping, and the two kinds of TypeScript decorators. [The index](index.md) lists it.
 - **Update**: [Architecture](architecture.md#structure-of-the-code) describes the structure of the code of version 3 so far.
 

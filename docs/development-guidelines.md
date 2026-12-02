@@ -4,7 +4,7 @@ title: Development guidelines
 description: Rules for everyone who changes the library or the generator - code size, code quality, formatting and ESLint, TypeScript, the Node version, TSDoc, tests, documentation and the knowledge bundle, what to check before committing, and commits.
 tags: [guidelines, conventions, code-quality, typescript, documentation, workflow]
 status: draft
-generated: { by: human:neumaennl, at: 2026-12-01T07:05:13Z }
+generated: { by: human:neumaennl, at: 2026-12-02T09:21:43Z }
 sources:
   - id: manifest
     resource: ../package.json
@@ -101,6 +101,7 @@ Every function, method and class has an up-to-date TSDoc comment: what it does, 
 - A test file tests one feature. Tests for the same feature are not scattered over several test files.
 - Two tests do not test exactly the same thing.
 - Bigger XML or XSD snippets go into `__tests__/test-resources` and are reused where possible.
+- Real-world documents go into the corpus in `__tests__/corpus/`, unchanged, with an entry in its `README.md` (see [Corpus of real documents](testing.md#corpus-of-real-documents)).
 
 # Documentation
 

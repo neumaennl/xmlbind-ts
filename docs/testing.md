@@ -1,10 +1,10 @@
 ---
 type: Testing Strategy
 title: Testing
-description: How xmlbind-ts is tested - running the tests, where the tests are, the two Vitest projects for legacy and Stage 3 decorators, the test utilities and resources, the kinds of tests, coverage, CI, and what the tests do not cover.
+description: How xmlbind-ts is tested - running the tests, where the tests are, the two Vitest projects for legacy and Stage 3 decorators, the test utilities and resources, the corpus of real documents, the kinds of tests, coverage, CI, and what the tests do not cover.
 tags: [testing, vitest, decorators, coverage, ci, layout]
 status: draft
-generated: { by: human:neumaennl, at: 2026-12-01T07:05:13Z }
+generated: { by: human:neumaennl, at: 2026-12-02T09:21:43Z }
 sources:
   - id: manifest
     resource: ../package.json
@@ -30,6 +30,9 @@ sources:
   - id: ci
     resource: ../.github/workflows/ci.yml
     title: CI workflow
+  - id: corpus
+    resource: ../__tests__/corpus/README.md
+    title: Corpus of real documents
 ---
 
 # Purpose
@@ -121,11 +124,21 @@ The names of assertion helpers start with `expect`. The ESLint rule `vitest/expe
 
 Larger XSD and XML snippets are kept in `__tests__/test-resources/`:
 
-| File                         | Content                                                                |
-| ---------------------------- | ---------------------------------------------------------------------- |
-| `XMLSchema.xsd`              | the XSD schema for schemas, the largest real-world schema in the tests |
-| `compositor-occurrences.xsd` | compositors and groups with `minOccurs` and `maxOccurs`                |
-| `example.xsd`                | a small example schema                                                 |
+| File                         | Content                                                 |
+| ---------------------------- | ------------------------------------------------------- |
+| `compositor-occurrences.xsd` | compositors and groups with `minOccurs` and `maxOccurs` |
+| `example.xsd`                | a small example schema                                  |
+
+## Corpus of real documents
+
+`__tests__/corpus/` holds real-world documents for the round trip: an unchanged document must come back with exactly its source text. Documents written by others combine features in ways that tests of single features do not.[^corpus]
+
+- **Sources.** The schemas for schemas of XSD 1.0 and 1.1 and other schemas and documents of the W3C, a selection from the W3C XML Schema test suite, and the UBL invoice schemas with example invoices.
+- **Byte for byte.** The files stay exactly as published, with their encoding, byte order mark and line endings. Git does not convert their line endings, and Prettier and fallow skip them.
+- **Paths as published.** Each source keeps its folder structure, so that the schemas find what they include and import.
+- **README.** `__tests__/corpus/README.md` lists each document with its origin, the schema its classes come from and what it exercises, and the licences of the sources. A new document is added there.
+
+The test of the round trip is not written yet (see [What the tests do not cover](#what-the-tests-do-not-cover)).
 
 # Kinds of tests
 
@@ -151,7 +164,7 @@ CI runs the tests with coverage on every push to `main` or `reimplementation` an
 
 # What the tests do not cover
 
-- **Round trips of real documents.** There is no corpus of real-world documents whose round trip is compared with the source (see [Round trips are not tested with real documents](known-issues.md#round-trips-are-not-tested-with-real-documents)).
+- **Round trips of real documents.** The [corpus](#corpus-of-real-documents) exists, but no test unmarshals and marshals its documents yet. The test needs `unmarshal()`, `marshal()` and classes generated for the documents (see [Round trips are not tested with real documents](known-issues.md#round-trips-are-not-tested-with-real-documents)).
 
 [^manifest]: Package manifest (test scripts)
 
@@ -168,3 +181,5 @@ CI runs the tests with coverage on every push to `main` or `reimplementation` an
 [^ci]: CI workflow
 
 [^eslint]: ESLint configuration
+
+[^corpus]: Corpus of real documents

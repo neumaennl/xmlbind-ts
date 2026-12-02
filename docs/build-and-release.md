@@ -4,7 +4,7 @@ title: Build and release
 description: How the package is built, linted, packaged and published - the npm scripts, the TypeScript configurations, the module format and the package contents, GitHub Packages, the Node.js version and its scripts, the structure of the scripts, CI, Dependabot, and the changelog.
 tags: [build, npm, packaging, github-packages, node-version, ci, dependabot]
 status: draft
-generated: { by: human:neumaennl, at: 2026-12-01T07:05:13Z }
+generated: { by: human:neumaennl, at: 2026-12-02T09:21:43Z }
 sources:
   - id: manifest
     resource: ../package.json
@@ -51,6 +51,9 @@ sources:
   - id: prettier
     resource: ../.prettierrc.json
     title: Prettier configuration
+  - id: prettierignore
+    resource: ../.prettierignore
+    title: Files that Prettier skips
   - id: vscode
     resource: ../.vscode/settings.json
     title: VS Code settings of the workspace
@@ -210,7 +213,7 @@ The project's own settings:
 
 ## Duplicated code
 
-`fallow dupes` checks the TypeScript and JavaScript files of the whole repository, the tests included. It skips what `.gitignore` excludes, such as `dist/`, `coverage/` and `node_modules/`, and the local drafts in `.drafts/`. Its settings are in the `duplicates` section of `.fallowrc.jsonc`:[^fallow]
+`fallow dupes` checks the TypeScript and JavaScript files of the whole repository, the tests included. It skips what `.gitignore` excludes, such as `dist/`, `coverage/` and `node_modules/`, and the local drafts in `.drafts/`. It also skips the [corpus of real documents](testing.md#corpus-of-real-documents) in `__tests__/corpus/` (`ignorePatterns`), which is test data, not code. Its settings are in the `duplicates` section of `.fallowrc.jsonc`:[^fallow]
 
 - **Size.** A clone is a block of at least 50 tokens and 5 lines that appears more than once. Tokens are keywords, names, operators, punctuation and literals; whitespace and comments do not count. 50 tokens are about 5 to 7 lines of code. Below that, the check mostly finds repetition that is fine, such as the setup of tests.
 - **Names.** Names are ignored, so a copy with renamed variables is found (`ignoreIdentifiers`). Each name must stand for one name in the other block (`consistentIdentifiers`): `a = b + c` matches `x = y + z`, but not `x = x + x`.
@@ -218,7 +221,7 @@ The project's own settings:
 - **Imports.** Imports and re-exports are skipped (`ignoreImports`). [Prettier](#formatting) puts each name of a long import on its own line, and since names are ignored, any two long imports or re-exports would match.
 - **Tests.** `ignoreDefaults` is off. Otherwise fallow would leave out test files and folders such as `__tests__/`, and the output folders of some frameworks, which this repository does not have.
 - **Failing.** `--fail-on-issues` makes every clone fail the run; without it, `fallow dupes` only reports them. There is no threshold of duplicated lines, because a percentage changes as the code grows. `--no-cache` keeps fallow from writing a cache into the checkout.
-- **No files.** A run that finds no files does not fail. fallow finds its files the same way for duplicated and for [unused code](#unused-code): from the root of the project, following `.gitignore`. So there is no list of paths or formats that could be wrong. Only a far too broad ignore pattern could leave no files, and that would be a visible change to `.fallowrc.jsonc`.
+- **No files.** A run that finds no files does not fail. fallow finds its files the same way for duplicated and for [unused code](#unused-code): from the root of the project, following `.gitignore`. So there is no list of paths or formats that could be wrong, only the one ignore pattern for the corpus. Only a far too broad ignore pattern could leave no files, and that would be a visible change to `.fallowrc.jsonc`.
 
 The tests are checked with the same settings. Whether they need settings of their own is decided again with the first tests of version 3.
 
@@ -246,6 +249,8 @@ fallow finds the entry points itself, in `package.json` and in the configuration
 
 - **`fallow dead-code`** checks the whole project, including the tests.
 - **`fallow dead-code --production`** leaves out the tests and the devDependencies. It finds code that only tests use, such as an export that only a test imports, or a method that only tests call. It counts the `*.test.ts` files and the files in `__tests__/` folders as tests.
+
+Like `fallow dupes`, both runs skip the corpus in `__tests__/corpus/`. Its XHTML document links stylesheets, which fallow would report as unresolved imports.
 
 Both runs use `--fail-on-issues`, so every finding fails the run, also the kinds that fallow only reports as warnings by default, such as an unused devDependency. There is no baseline. `--no-cache` keeps fallow from writing a cache into the checkout.
 
@@ -291,10 +296,11 @@ The settings in `.prettierrc.json`:[^prettier]
 - Trailing commas are written in arrays, objects, imports and exports, and type parameters (`"trailingComma": "es5"`). They are not written after the parameters of a function, because a comma there looks strange. Prettier cannot tell definitions from calls, so the arguments of a call get none either.
 - Everything else is Prettier's default: double quotes, semicolons, two spaces and LF line endings.
 
-Prettier skips what `.gitignore` excludes. `.prettierignore` adds two more:
+Prettier skips what `.gitignore` excludes. `.prettierignore` adds three more:[^prettierignore]
 
 - `package-lock.json`, which npm writes;
-- `.drafts/`, for local drafts. It is excluded in `.git/info/exclude`, which Prettier does not read.
+- `.drafts/`, for local drafts. It is excluded in `.git/info/exclude`, which Prettier does not read;
+- the documents of the [corpus](testing.md#corpus-of-real-documents) in `__tests__/corpus/`, which stay byte for byte as published. Its `README.md` is formatted.
 
 The version of Prettier is pinned, without `^`, because a patch release can format differently. When Dependabot updates it and CI reports unformatted files, run `npm run format` on its branch.
 
@@ -361,6 +367,8 @@ Dependabot checks the npm dependencies and the GitHub Actions daily.[^dependabot
 [^check-anonymous-types]: Check of anonymous types
 
 [^prettier]: Prettier configuration
+
+[^prettierignore]: Files that Prettier skips
 
 [^vscode]: VS Code settings of the workspace
 
