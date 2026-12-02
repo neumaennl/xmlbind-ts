@@ -1,10 +1,10 @@
 ---
 type: Build
 title: Build and release
-description: How the package is built, linted, packaged and published - the npm scripts, the TypeScript configurations, the module format and the package contents, GitHub Packages, the Node.js version and its scripts, the structure of the scripts, CI, code scanning with CodeQL, Dependabot, and the changelog.
-tags: [build, npm, packaging, github-packages, node-version, ci, codeql, dependabot]
+description: How the package is built, linted, packaged and published - the npm scripts, the TypeScript configurations, the module format and the package contents, GitHub Packages, the Node.js version and its scripts, the structure of the scripts, CI, code scanning with CodeQL, the locked GitHub Actions, Dependabot, and the changelog.
+tags: [build, npm, packaging, github-packages, node-version, ci, codeql, actions-lockfile, dependabot]
 status: draft
-generated: { by: human:neumaennl, at: 2026-12-02T10:02:10Z }
+generated: { by: human:neumaennl, at: 2026-12-02T10:19:14Z }
 sources:
   - id: manifest
     resource: ../package.json
@@ -63,6 +63,12 @@ sources:
   - id: codeql
     resource: ../.github/workflows/codeql.yml
     title: CodeQL workflow
+  - id: actions-lock
+    resource: ../.github/workflows/actions.lock
+    title: Lockfile of the GitHub Actions
+  - id: lockfiles
+    resource: https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles
+    title: "GitHub Docs: Workflow dependency lockfiles"
   - id: dependabot
     resource: ../.github/dependabot.yml
     title: Dependabot configuration
@@ -343,6 +349,16 @@ The workflow `CodeQL` checks the code for security problems.[^codeql] It runs at
 
 The results are in the Security tab of the repository, under code scanning, and on pull requests. A workflow only runs on a branch that contains it, and the weekly run uses the workflow on `main`.
 
+# Locked actions
+
+The lockfile `.github/workflows/actions.lock` pins every action of the workflows, including the actions that they use themselves, to a commit.[^actions-lock] When a workflow runs, GitHub runs the locked commit and checks that it still comes from the same repository. So a tag that someone moves to other code does not change what runs.[^lockfiles]
+
+- The workflows name each action with its exact version, such as `actions/checkout@v7.0.1`, not a major version that moves.
+- The GitHub CLI extension `gh-actions-lock` writes the lockfile; it is not edited by hand. Install it with `gh extension install github/gh-actions-lock`.
+- `gh actions-lock` adds new actions and new workflows and changes the version in the workflows to the exact one. `gh actions-lock --verify` checks the lockfile without changing it.
+- Dependabot updates the lockfile together with the action. It does not add a workflow that is not in the lockfile yet, so run `gh actions-lock` after adding a workflow.
+- CodeQL does not report locked actions as unpinned.
+
 # Dependabot
 
 Dependabot checks the npm dependencies and the GitHub Actions daily.[^dependabot] It groups the updates of ESLint, of Vite and of Vitest, each into one pull request, and ignores major updates of `@types/node`, which follow `engines.node` (see [Node.js version](#nodejs-version)). Its version updates go to `reimplementation`, where version 3 is developed; security updates always go to `main`. CI checks its pull requests like any other. An update of Prettier can change the formatting (see [Formatting](#formatting)).
@@ -388,6 +404,10 @@ Dependabot checks the npm dependencies and the GitHub Actions daily.[^dependabot
 [^ci]: CI workflow
 
 [^codeql]: CodeQL workflow
+
+[^actions-lock]: Lockfile of the GitHub Actions
+
+[^lockfiles]: GitHub Docs: Workflow dependency lockfiles
 
 [^dependabot]: Dependabot configuration
 

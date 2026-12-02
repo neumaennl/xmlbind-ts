@@ -22,10 +22,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Use Node.js from .nvmrc
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .nvmrc
           # Use the latest release of the major version in .nvmrc, not an older one from the runner's cache.
@@ -41,10 +41,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Use Node.js from .nvmrc
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .nvmrc
           # Use the latest release of the major version in .nvmrc, not an older one from the runner's cache.
@@ -68,7 +68,7 @@ jobs:
 
       - name: Publish JUnit test report to the job summary
         if: always() && hashFiles('test-results/vitest-junit.xml') != ''
-        uses: dorny/test-reporter@v3
+        uses: dorny/test-reporter@v3.2.0
         with:
           name: Vitest
           report-title: Vitest
@@ -81,7 +81,7 @@ jobs:
       # from forks get no write access, so they are left out.
       - name: Report coverage
         if: always() && hashFiles('coverage/coverage-summary.json') != ''
-        uses: davelosert/vitest-coverage-report-action@v2
+        uses: davelosert/vitest-coverage-report-action@v2.13.2
         with:
           # The thresholds in the report come from this file.
           vite-config-path: vitest.config.ts
