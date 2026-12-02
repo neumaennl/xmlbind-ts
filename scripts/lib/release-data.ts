@@ -18,7 +18,7 @@ interface NpmDocument {
 const SOURCES = {
   nodeSchedule: "https://raw.githubusercontent.com/nodejs/Release/main/schedule.json",
   nodeIndex: "https://nodejs.org/dist/index.json",
-  npmPackage: (name: string): string => `https://registry.npmjs.org/${name.replace("/", "%2f")}`,
+  npmPackage: (name: string): string => `https://registry.npmjs.org/${name.replaceAll("/", "%2f")}`,
   tsconfigBase: (major: number): string =>
     `https://raw.githubusercontent.com/tsconfig/bases/main/bases/node${major}.json`,
 };
