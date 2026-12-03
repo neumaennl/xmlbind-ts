@@ -1,5 +1,9 @@
 # Knowledge Bundle Update Log
 
+## 2026-12-03
+
+- **Update**: [ADR 001](architecture/001-reimplementation.md#parts-and-their-order) has part 9c, reading schemas with xmlbind-ts, blocked by part 9b, as ADR 004 decides. Part 10, packaging, is blocked by part 9c instead of part 9b, because it packages the generator in its final form. Part 9a decides the component model and the names of the generated code. Work in slimdom that a part needs is recorded in ADR 002.
+
 ## 2026-12-02
 
 - **Creation**: [ADR 004: Schema component model](architecture/004-schema-component-model.md) records how the generator reads a schema: a model of the schema components, computed as XSD 1.0 defines them, which stays the authority; a thin DOM reader now and `unmarshal()` with classes generated from the schema for schemas later; XSD 1.0 now and 1.1 later, with conditional inclusion evaluated as by a processor of version 1.0; names resolved by namespace; a fixed order of the components and of the attribute uses, while a round trip keeps the attribute order of a document; how a restriction relates to its base for its subclass; the schema checked as valid XSD 1.0, from the structure of its documents to Element Declarations Consistent and Unique Particle Attribution, with an internal matcher and no public API, while documents are not validated; the deviations from XSD 1.0 and the gaps it leaves; every import followed, with documents identified by the URI they were read from; a loader without network access and a catalog for the command line; and all problems reported together. [The index](index.md) lists it.

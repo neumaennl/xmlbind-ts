@@ -4,7 +4,7 @@ title: "ADR 001: Reimplementation of xmlbind-ts as version 3"
 description: The decision to replace 2.x by a reimplementation as version 3.0.0 instead of fixing its known issues one by one, with the principles that version 3 follows, its parts and their order, how the branch starts, and the rejected alternatives.
 tags: [adr, architecture, reimplementation, roadmap, round-trip]
 status: draft
-generated: { by: human:neumaennl, at: 2026-12-02T08:50:10Z }
+generated: { by: human:neumaennl, at: 2026-12-03T13:46:07Z }
 sources:
   - id: issue-299
     resource: https://github.com/neumaennl/xmlbind-ts/issues/299
@@ -89,23 +89,24 @@ These are the requirements of [#299](https://github.com/neumaennl/xmlbind-ts/iss
 
 The work is done in parts. Each part is a sub-issue of #299 and records its decisions as ADRs in this folder.
 
-| Part                                | Issue                                                                                                                  | Decides                                                                                                                |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| 1. Overall design                   | [#300](https://github.com/neumaennl/xmlbind-ts/issues/300)                                                             | this ADR                                                                                                               |
-| 2. XML library                      | [#301](https://github.com/neumaennl/xmlbind-ts/issues/301)                                                             | which library; how the source ranges are obtained                                                                      |
-| 3. Checks for the new code          | [#295](https://github.com/neumaennl/xmlbind-ts/issues/295), [#297](https://github.com/neumaennl/xmlbind-ts/issues/297) | –                                                                                                                      |
-| 4. Round trips of real documents    | [#294](https://github.com/neumaennl/xmlbind-ts/issues/294)                                                             | –                                                                                                                      |
-| 5. Decorators and metadata          | [#302](https://github.com/neumaennl/xmlbind-ts/issues/302)                                                             | whether the runtime reads `design:type`; which decorators and options                                                  |
-| 6. Binder                           | [#303](https://github.com/neumaennl/xmlbind-ts/issues/303)                                                             | how `marshal()` finds the source; matching; comments of removed elements; the form of the text edits and of the report |
-| 7. Value conversion                 | [#304](https://github.com/neumaennl/xmlbind-ts/issues/304)                                                             | –                                                                                                                      |
-| 8. Ordered content and polymorphism | [#305](https://github.com/neumaennl/xmlbind-ts/issues/305)                                                             | the shape of the items                                                                                                 |
-| 9a. Generator: component model      | [#306](https://github.com/neumaennl/xmlbind-ts/issues/306)                                                             | –                                                                                                                      |
-| 9b. Generator: writing the classes  | [#307](https://github.com/neumaennl/xmlbind-ts/issues/307)                                                             | [#282](https://github.com/neumaennl/xmlbind-ts/issues/282)                                                             |
-| 10. Packaging                       | [#308](https://github.com/neumaennl/xmlbind-ts/issues/308)                                                             | –                                                                                                                      |
-| 11. Documentation and known issues  | [#309](https://github.com/neumaennl/xmlbind-ts/issues/309)                                                             | –                                                                                                                      |
-| 12. Release 3.0.0                   | [#310](https://github.com/neumaennl/xmlbind-ts/issues/310)                                                             | –                                                                                                                      |
+| Part                                   | Issue                                                                                                                  | Decides                                                                                                                |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 1. Overall design                      | [#300](https://github.com/neumaennl/xmlbind-ts/issues/300)                                                             | this ADR                                                                                                               |
+| 2. XML library                         | [#301](https://github.com/neumaennl/xmlbind-ts/issues/301)                                                             | which library; how the source ranges are obtained                                                                      |
+| 3. Checks for the new code             | [#295](https://github.com/neumaennl/xmlbind-ts/issues/295), [#297](https://github.com/neumaennl/xmlbind-ts/issues/297) | –                                                                                                                      |
+| 4. Round trips of real documents       | [#294](https://github.com/neumaennl/xmlbind-ts/issues/294)                                                             | –                                                                                                                      |
+| 5. Decorators and metadata             | [#302](https://github.com/neumaennl/xmlbind-ts/issues/302)                                                             | whether the runtime reads `design:type`; which decorators and options                                                  |
+| 6. Binder                              | [#303](https://github.com/neumaennl/xmlbind-ts/issues/303)                                                             | how `marshal()` finds the source; matching; comments of removed elements; the form of the text edits and of the report |
+| 7. Value conversion                    | [#304](https://github.com/neumaennl/xmlbind-ts/issues/304)                                                             | –                                                                                                                      |
+| 8. Ordered content and polymorphism    | [#305](https://github.com/neumaennl/xmlbind-ts/issues/305)                                                             | the shape of the items                                                                                                 |
+| 9a. Generator: component model         | [#306](https://github.com/neumaennl/xmlbind-ts/issues/306)                                                             | the component model; the names of the generated code                                                                   |
+| 9b. Generator: writing the classes     | [#307](https://github.com/neumaennl/xmlbind-ts/issues/307)                                                             | [#282](https://github.com/neumaennl/xmlbind-ts/issues/282)                                                             |
+| 9c. Generator: reading with xmlbind-ts | [#344](https://github.com/neumaennl/xmlbind-ts/issues/344)                                                             | –                                                                                                                      |
+| 10. Packaging                          | [#308](https://github.com/neumaennl/xmlbind-ts/issues/308)                                                             | –                                                                                                                      |
+| 11. Documentation and known issues     | [#309](https://github.com/neumaennl/xmlbind-ts/issues/309)                                                             | –                                                                                                                      |
+| 12. Release 3.0.0                      | [#310](https://github.com/neumaennl/xmlbind-ts/issues/310)                                                             | –                                                                                                                      |
 
-A part starts when the parts it is blocked by are done. Parts without a path between them can run at the same time. Part 3 is blocked by no other part. Part 4 is blocked by part 9b: the round trip of a real document needs the binder and classes generated for the document. Its corpus can be collected before. Part 11 is blocked by parts 1 to 10 and checks that every known issue of 2.4.0 is handled.
+A part starts when the parts it is blocked by are done. Parts without a path between them can run at the same time. Part 3 is blocked by no other part. Part 4 is blocked by part 9b: the round trip of a real document needs the binder and classes generated for the document. Its corpus can be collected before. Part 9c is blocked by part 9b: the generator reads schemas with classes that it generates itself. Part 10 is blocked by part 9c: it packages the generator in its final form. Part 11 is blocked by parts 1 to 10 and checks that every known issue of 2.4.0 is handled. Work in slimdom that a part needs is recorded in [ADR 002](002-xml-library.md) and tracked on the board.
 
 ```mermaid
 flowchart LR
@@ -122,7 +123,8 @@ flowchart LR
   P8 --> P9b
   P6 --> P10["10 Packaging"]
   P9b --> P4["4 Real documents"]
-  P9b --> P10
+  P9b --> P9c["9c Reading with xmlbind-ts"]
+  P9c --> P10
   P10 --> P11["11 Docs and known issues"]
   P3["3 Checks"] -------> P11
   P4 --> P11
