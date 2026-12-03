@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- **Creation**: [ADR 005: Names of the generated code](architecture/005-names-of-generated-code.md) records how the generator names the generated code: one naming step between the component model and the classes, independent of the order of the documents; classes in PascalCase and properties in camelCase, with leading capitals lowered; anonymous types named after where they are; one folder per namespace, named after the last segment of the namespace URI without its version; reserved names; fixed rules for collisions and errors for the rest; and settings from command line options or a binding file that override every default. [The index](index.md) lists it.
 - **Update**: [ADR 001](architecture/001-reimplementation.md#parts-and-their-order) has part 9c, reading schemas with xmlbind-ts, blocked by part 9b, as ADR 004 decides. Part 10, packaging, is blocked by part 9c instead of part 9b, because it packages the generator in its final form. Part 9a decides the component model and the names of the generated code. Work in slimdom that a part needs is recorded in ADR 002.
 
 ## 2026-12-02
