@@ -1,10 +1,10 @@
 ---
 type: Architecture Decision Record
 title: "ADR 002: slimdom as the XML library"
-description: The decision to parse and write XML with slimdom, to support XML 1.0 only, and to get the source ranges of the nodes through a pull request to slimdom, with the measurements of the candidates and the rejected alternatives.
-tags: [adr, architecture, xml, parser, serializer, dom, source-ranges]
+description: The decision to parse and write XML with slimdom, to support XML 1.0 only, to get the source ranges of the nodes through a pull request to slimdom, and to use a temporary fork of slimdom with the changes that are not released yet, with the measurements of the candidates and the rejected alternatives.
+tags: [adr, architecture, xml, parser, serializer, dom, source-ranges, fork]
 status: draft
-generated: { by: human:neumaennl, at: 2026-11-15T10:42:34Z }
+generated: { by: human:neumaennl, at: 2026-12-04T16:01:54Z }
 sources:
   - id: issue-301
     resource: https://github.com/neumaennl/xmlbind-ts/issues/301
@@ -18,6 +18,9 @@ sources:
   - id: slimdom-148
     resource: https://github.com/bwrrp/slimdom.js/issues/148
     title: Add optional way to track positions in parser (slimdom#148)
+  - id: slimdom-154
+    resource: https://github.com/bwrrp/slimdom.js/issues/154
+    title: lookupNamespaceURI returns null for the prefixes xml and xmlns (slimdom#154)
   - id: xmldom-506
     resource: https://github.com/xmldom/xmldom/issues/506
     title: Any way to get "raw" node value without escaping? Or its absolute position? (xmldom#506)
@@ -71,11 +74,16 @@ All offsets must refer to the string that the application passed in.[^issue-301]
   - Nodes from the replacement text of an entity get no range of their own. Neither do attributes that the DTD adds as defaults.
   - The offsets refer to the original string, before the byte order mark is removed and the line ends are normalized.
 
-- **If no released version of slimdom has the ranges when the binder ([#303](https://github.com/neumaennl/xmlbind-ts/issues/303)) needs them,** xmlbind-ts uses the change from a temporary fork of slimdom until it is released. The pull request stays open upstream.
+- **xmlbind-ts uses a temporary fork of slimdom** until slimdom releases the changes that xmlbind-ts needs:
+  - the source ranges of slimdom#148;
+  - fixes of bugs that xmlbind-ts runs into, such as `lookupNamespaceURI()`, which gives no namespace for the prefix `xml` ([slimdom#154](https://github.com/bwrrp/slimdom.js/issues/154)).[^slimdom-154]
 
-  The fork gets:
-  - a known issue that links slimdom#148 and lists what to remove;
-  - a test in `__tests__/upstream-behavior.test.ts`.
+  How the fork works:
+  - The fork is the branch `xmlbind-ts` of [neumaennl/slimdom.js](https://github.com/neumaennl/slimdom.js), the repository of the pull requests to slimdom. The branch combines these pull requests.
+  - Each change in the fork is also a pull request to slimdom.
+  - xmlbind-ts takes the fork from this repository as a git dependency, pinned to a commit by the lockfile. The fork is not published as a package or a release of its own.
+  - xmlbind-ts has no workarounds for bugs that the fork fixes.
+  - The fork gets a known issue that lists each change, its pull request and what to remove, and a test in `__tests__/upstream-behavior.test.ts` for each change.
 
 ## Reasons
 
@@ -139,12 +147,13 @@ The binder ([#303](https://github.com/neumaennl/xmlbind-ts/issues/303)) covers e
 
 ## Consequences
 
-- `slimdom` becomes a runtime dependency of xmlbind-ts. The binder adds it to `package.json`.
+- `slimdom` is a runtime dependency of xmlbind-ts, in the form of the fork as long as it is needed.
+- Installing the fork installs the development tools of slimdom and builds it, because npm builds a git dependency when it installs it. This makes a fresh install slower, also in CI, and it fails if one of these tools cannot be installed.
 - Parse errors give their line and column only in the message text. The pull request for slimdom#148 does not change this. If xmlbind-ts needs them as properties, this is a separate change to slimdom.
 - The DOM does not keep the XML declaration or the internal subset of the document type. Writing only the changes keeps their text through the ranges.
 - The serializer writes a carriage return in text as it is, as the [DOM Parsing standard](https://w3c.github.io/DOM-Parsing/) says, so it becomes a line feed when the document is parsed again.[^dom-parsing] The binder decides how to write such values.
 - A document with `version="1.1"` is rejected, even where its content would also be valid XML 1.0.
-- The binder waits for the ranges. Parts that don't need them go on.
+- The binder gets the ranges from the fork. It does not wait for a release of slimdom.
 
 ## Rejected alternatives
 
@@ -161,6 +170,9 @@ The binder ([#303](https://github.com/neumaennl/xmlbind-ts/issues/303)) covers e
 - **`@rgrove/parse-xml`.** It records the start and end offsets of nodes in the original string. But it is not a DOM, does not process namespaces and has no serializer. xmlbind-ts would have to build both itself, which ADR 001 rules out.
 - **`sax`.** A streaming parser with positions per event. It is far from conformant, does not record positions for attributes, and is not a DOM.
 - **A second parse to find the ranges,** with `@rgrove/parse-xml` or a lexer of our own, matched to the nodes of the DOM. This parses every document twice, a known issue of 2.4.0, and is a lexical layer of our own, which ADR 001 rules out.
+- **The fork only when the binder needs the ranges.** This was decided first. But the generator runs into bugs of the released slimdom before the binder starts, such as slimdom#154. Workarounds for them in xmlbind-ts would be removed again when the fork comes.
+- **Workarounds in xmlbind-ts for bugs of slimdom.** The fork fixes them where they are, and the pull requests bring the fixes to slimdom.
+- **The fork as an npm package or as a release on GitHub.** Installing it would need no build. But it would look like a second release of slimdom, not like the working copy of pull requests that it is.
 - **XML 1.1.** It allows control characters as character references and treats NEL and LS as line ends. Hardly any documents use it, and none of the candidates supports it.
 - **Libraries ruled out without measuring:**
 
@@ -178,8 +190,9 @@ The binder ([#303](https://github.com/neumaennl/xmlbind-ts/issues/303)) covers e
 
 ## Review
 
-- **When work on the binder starts,** if the change is not released: switch to the temporary fork.
-- **When the change is released:** remove the fork, its known issue and its upstream test.
+- **When slimdom releases a change of the fork:** remove its test in `__tests__/upstream-behavior.test.ts` and its part of the known issue.
+- **When slimdom has released all changes of the fork:** use the release again and remove the fork and its known issue.
+- **Before xmlbind-ts 3 is released, if the fork is still needed:** decide how the release gets it, because every user of xmlbind-ts would then build slimdom when installing.
 - **When slimdom stops being maintained,** for example when security problems stay unfixed: measure the candidates again.
 
 [^issue-301]: Choose the XML library of version 3 (#301)
@@ -189,6 +202,8 @@ The binder ([#303](https://github.com/neumaennl/xmlbind-ts/issues/303)) covers e
 [^xmlconf]: W3C XML Conformance Test Suite
 
 [^slimdom-148]: Add optional way to track positions in parser (slimdom#148)
+
+[^slimdom-154]: lookupNamespaceURI returns null for the prefixes xml and xmlns (slimdom#154)
 
 [^xmldom-506]: Any way to get "raw" node value without escaping? Or its absolute position? (xmldom#506)
 

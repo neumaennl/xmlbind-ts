@@ -1,5 +1,9 @@
 # Knowledge Bundle Update Log
 
+## 2026-12-04
+
+- **Update**: [ADR 002](architecture/002-xml-library.md#decision): xmlbind-ts uses a temporary fork of slimdom now, not only when the binder needs the source ranges, because the generator runs into bugs of the released slimdom. The fork is a branch of the repository of the pull requests to slimdom and combines them; xmlbind-ts takes it as a git dependency and has no workarounds for bugs that the fork fixes. The former decision and the fork as a package of its own are rejected alternatives. Its description, here and in [the index](index.md), mentions the fork. [ADR 004](architecture/004-schema-component-model.md#problems-are-reported-together) says that the fork has the source ranges.
+
 ## 2026-12-03
 
 - **Creation**: [ADR 005: Names of the generated code](architecture/005-names-of-generated-code.md) records how the generator names the generated code: one naming step between the component model and the classes, independent of the order of the documents; classes in PascalCase and properties in camelCase, with leading capitals lowered; anonymous types named after where they are; one folder per namespace, named after the last segment of the namespace URI without its version; reserved names; fixed rules for collisions and errors for the rest; and settings from command line options or a binding file that override every default. [The index](index.md) lists it.
