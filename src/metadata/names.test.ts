@@ -1,4 +1,4 @@
-import { checkName, checkNamespace } from "./names.js";
+import { checkName, checkNamespace, isNCName } from "./names.js";
 
 const xmlns = "http://www.w3.org/2000/xmlns/";
 
@@ -43,5 +43,13 @@ describe("checkNamespace()", () => {
     expect(() => {
       checkNamespace("@Test", 'the class "X"', xmlns);
     }).toThrow(`@Test on the class "X": no element or attribute can be in the namespace ${xmlns}.`);
+  });
+});
+
+describe("isNCName()", () => {
+  test("should accept a name without a colon and reject other texts", () => {
+    expect(isNCName("a-b.c1")).toBe(true);
+    expect(isNCName("xs:lang")).toBe(false);
+    expect(isNCName("")).toBe(false);
   });
 });

@@ -6,6 +6,8 @@
   // The corpus of real documents is test data, not code. fallow would read its HTML and
   // report the stylesheets it links as unresolved imports.
   "ignorePatterns": ["__tests__/corpus/**"],
+  // The entry of the generator. Nothing imports it yet; the command line will.
+  "entry": ["src/generator/index.ts"],
   "rules": {
     // An ignore comment must give its reason after "--".
     "require-suppression-reason": "error",

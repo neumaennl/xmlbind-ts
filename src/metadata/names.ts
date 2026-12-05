@@ -30,9 +30,19 @@ const joiners = "\\u{200C}|\\u{200D}";
 const ncName = new RegExp(`^(?:[${nameStart}]|${joiners})(?:[${nameRest}]|${joiners})*$`, "u");
 
 /**
+ * Checks whether a text is an XML name without a colon.
+ *
+ * @param name - The text
+ * @returns Whether the text is an `NCName` of Namespaces in XML 1.0
+ */
+export function isNCName(name: string): boolean {
+  return ncName.test(name);
+}
+
+/**
  * The namespace of namespace declarations, which no element or attribute can be in.
  */
-const xmlnsNamespace = "http://www.w3.org/2000/xmlns/";
+export const xmlnsNamespace = "http://www.w3.org/2000/xmlns/";
 
 /**
  * Checks a local name that a decorator records.
@@ -44,7 +54,7 @@ const xmlnsNamespace = "http://www.w3.org/2000/xmlns/";
  * has a prefix
  */
 function checkLocalName(decorator: string, where: string, localName: string): void {
-  if (!ncName.test(localName)) {
+  if (!isNCName(localName)) {
     throw new Error(
       `${decorator} on ${where}: "${localName}" is no valid local name. A local name is an XML name without a prefix; the namespace is an option of its own.`
     );
