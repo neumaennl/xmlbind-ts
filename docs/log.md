@@ -1,5 +1,9 @@
 # Knowledge Bundle Update Log
 
+## 2026-12-05
+
+- **Update**: [ADR 002](architecture/002-xml-library.md#decision): the fork of slimdom has the fixes of all bugs found in slimdom, also those that xmlbind-ts doesn't run into yet, such as the bugs found by the web platform tests of the DOM. Having only the fixes that xmlbind-ts runs into is a rejected alternative.
+
 ## 2026-12-04
 
 - **Update**: [ADR 002](architecture/002-xml-library.md#decision): xmlbind-ts uses a temporary fork of slimdom now, not only when the binder needs the source ranges, because the generator runs into bugs of the released slimdom. The fork is a branch of the repository of the pull requests to slimdom and combines them; xmlbind-ts takes it as a git dependency and has no workarounds for bugs that the fork fixes. The former decision and the fork as a package of its own are rejected alternatives. Its description, here and in [the index](index.md), mentions the fork. [ADR 004](architecture/004-schema-component-model.md#problems-are-reported-together) says that the fork has the source ranges.

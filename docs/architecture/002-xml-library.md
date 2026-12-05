@@ -4,7 +4,7 @@ title: "ADR 002: slimdom as the XML library"
 description: The decision to parse and write XML with slimdom, to support XML 1.0 only, to get the source ranges of the nodes through a pull request to slimdom, and to use a temporary fork of slimdom with the changes that are not released yet, with the measurements of the candidates and the rejected alternatives.
 tags: [adr, architecture, xml, parser, serializer, dom, source-ranges, fork]
 status: draft
-generated: { by: human:neumaennl, at: 2026-12-04T16:01:54Z }
+generated: { by: human:neumaennl, at: 2026-12-05T21:36:15Z }
 sources:
   - id: issue-301
     resource: https://github.com/neumaennl/xmlbind-ts/issues/301
@@ -76,7 +76,7 @@ All offsets must refer to the string that the application passed in.[^issue-301]
 
 - **xmlbind-ts uses a temporary fork of slimdom** until slimdom releases the changes that xmlbind-ts needs:
   - the source ranges of slimdom#148;
-  - fixes of bugs that xmlbind-ts runs into, such as `lookupNamespaceURI()`, which gives no namespace for the prefix `xml` ([slimdom#154](https://github.com/bwrrp/slimdom.js/issues/154)).[^slimdom-154]
+  - fixes of bugs in slimdom, such as `lookupNamespaceURI()`, which gives no namespace for the prefix `xml` ([slimdom#154](https://github.com/bwrrp/slimdom.js/issues/154)).[^slimdom-154] This includes bugs that xmlbind-ts doesn't run into yet, such as those found by the web platform tests of the DOM.
 
   How the fork works:
   - The fork is the branch `xmlbind-ts` of [neumaennl/slimdom.js](https://github.com/neumaennl/slimdom.js), the repository of the pull requests to slimdom. The branch combines these pull requests.
@@ -171,6 +171,7 @@ The binder ([#303](https://github.com/neumaennl/xmlbind-ts/issues/303)) covers e
 - **`sax`.** A streaming parser with positions per event. It is far from conformant, does not record positions for attributes, and is not a DOM.
 - **A second parse to find the ranges,** with `@rgrove/parse-xml` or a lexer of our own, matched to the nodes of the DOM. This parses every document twice, a known issue of 2.4.0, and is a lexical layer of our own, which ADR 001 rules out.
 - **The fork only when the binder needs the ranges.** This was decided first. But the generator runs into bugs of the released slimdom before the binder starts, such as slimdom#154. Workarounds for them in xmlbind-ts would be removed again when the fork comes.
+- **Only the fixes of bugs that xmlbind-ts runs into.** The fork is the working copy of the pull requests to slimdom. Leaving some of them out saves an entry in the known issue and a test each. But xmlbind-ts may run into these bugs later, and then the fork would have to change again.
 - **Workarounds in xmlbind-ts for bugs of slimdom.** The fork fixes them where they are, and the pull requests bring the fixes to slimdom.
 - **The fork as an npm package or as a release on GitHub.** Installing it would need no build. But it would look like a second release of slimdom, not like the working copy of pull requests that it is.
 - **XML 1.1.** It allows control characters as character references and treats NEL and LS as line ends. Hardly any documents use it, and none of the candidates supports it.
