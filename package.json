@@ -55,6 +55,6 @@
     "vitest": "^5.0.0"
   },
   "dependencies": {
-    "slimdom": "4.3.5"
+    "slimdom": "github:neumaennl/slimdom.js#10ac9b276f9c1852a94b563029d7d155311b1736"
   }
 }

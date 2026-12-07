@@ -46,6 +46,11 @@ describe("applyConditionalInclusion()", () => {
     expect(result).toEqual({ kept: ["e0", "e2", "e3", "e6"], problems: [] });
   });
 
+  test("should resolve the prefix xml without a declaration", () => {
+    const result = apply('vc:typeAvailable="xml:lang"', 'vc:typeUnavailable="xml:lang"');
+    expect(result).toEqual({ kept: ["e1"], problems: [] });
+  });
+
   test("should resolve a name without a prefix with the default namespace", () => {
     const elements =
       '<xs:element name="e0" vc:typeAvailable="string"/><xs:element name="e1" vc:typeAvailable="string" xmlns=""/>';

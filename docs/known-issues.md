@@ -645,6 +645,23 @@ Effort:
 - **Description:** The job "Install, build and test" runs `npm run build` and then `npm test`, whose `pretest` builds again and type-checks the scripts.[^ci] Removing the build step, or running Vitest directly after an explicit type check, would avoid the second build.
 - **GitHub issue:** none
 
+## xmlbind-ts uses a fork of slimdom
+
+- **Location:** `package.json`, `__tests__/upstream-behavior.test.ts`
+- **Severity:** Low
+- **Effort:** S
+- **Description:** xmlbind-ts takes slimdom from the branch `xmlbind-ts` of [neumaennl/slimdom.js](https://github.com/neumaennl/slimdom.js), because slimdom has not released changes that xmlbind-ts needs (see [ADR 002](architecture/002-xml-library.md)). A fresh install builds slimdom and installs its development tools. Each change of the fork is a pull request to slimdom and has a test in `__tests__/upstream-behavior.test.ts`:[^upstream-tests]
+  - the positions of parsed nodes: [bwrrp/slimdom.js#153](https://github.com/bwrrp/slimdom.js/pull/153);
+  - `lookupNamespaceURI()` for the prefixes `xml` and `xmlns`: [bwrrp/slimdom.js#155](https://github.com/bwrrp/slimdom.js/pull/155);
+  - the length of CDATA sections in ranges: [bwrrp/slimdom.js#156](https://github.com/bwrrp/slimdom.js/pull/156);
+  - live ranges in `normalize()`: [bwrrp/slimdom.js#157](https://github.com/bwrrp/slimdom.js/pull/157);
+  - `replaceChildren()` on a document: [bwrrp/slimdom.js#158](https://github.com/bwrrp/slimdom.js/pull/158);
+  - the timing of mutation observer callbacks: [bwrrp/slimdom.js#159](https://github.com/bwrrp/slimdom.js/pull/159).
+
+  When slimdom releases a change, its test and its line here are removed. When slimdom has released all of them, `package.json` uses the release again and this entry is removed.
+
+- **GitHub issue:** none
+
 [^registry]: Metadata registry
 
 [^entry]: Package entry point
