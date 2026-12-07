@@ -2,6 +2,7 @@
 
 ## 2026-12-05
 
+- **Update**: [ADR 004](architecture/004-schema-component-model.md) and [ADR 005](architecture/005-names-of-generated-code.md) are accepted.
 - **Update**: [ADR 004](architecture/004-schema-component-model.md#loading-the-schema-documents) matches how the documents are loaded: schemas embedded in other documents are read when a bare-name fragment identifier names them; a missing entry document and the missing document of an `xs:redefine` that redefines components are errors; an `xs:import` without `schemaLocation` gives a warning only if no document of its namespace is read, and none for the namespaces of XSD and `xsi`; the loader also locates the document of a namespace; the model decodes `ISO-8859-9` and `ISO-8859-11` itself as well, and rejects the encodings that WHATWG decodes as larger ones. A document read into a namespace both redefined and unchanged, in any way, is an error ([deviations](architecture/004-schema-component-model.md#deviations-from-xsd-10-and-gaps-it-leaves)). Values of conditional inclusion that are not valid are errors, and other attributes of its namespace are warnings. A relative `schemaLocation` is resolved with the `xml:base` attributes of its element and of the ancestors of that element.
 - **Update**: [ADR 002](architecture/002-xml-library.md#decision): the fork of slimdom has the fixes of all bugs found in slimdom, also those that xmlbind-ts doesn't run into yet, such as the bugs found by the web platform tests of the DOM. Having only the fixes that xmlbind-ts runs into is a rejected alternative.
 

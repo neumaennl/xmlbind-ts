@@ -4,7 +4,7 @@ title: "ADR 005: Names of the generated code"
 description: The decision how the generator names the generated code - one naming step between the component model and the classes, names in the case of TypeScript, anonymous types named after where they are, one folder per namespace, reserved names, fixed rules for collisions, and settings from command line options or a binding file that override every default, with the rejected alternatives.
 tags: [adr, architecture, generator, naming, namespaces]
 status: draft
-generated: { by: human:neumaennl, at: 2026-12-03T15:23:26Z }
+generated: { by: human:neumaennl, at: 2026-12-05T21:43:19Z }
 sources:
   - id: issue-306
     resource: https://github.com/neumaennl/xmlbind-ts/issues/306
@@ -25,7 +25,7 @@ sources:
 
 # ADR 005: Names of the generated code
 
-**Status:** Proposed  
+**Status:** Accepted  
 **Date:** 2026-12-03  
 **Issue:** [#306](https://github.com/neumaennl/xmlbind-ts/issues/306)
 
